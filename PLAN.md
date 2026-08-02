@@ -11,12 +11,23 @@
 - [x] Mengatasi module resolution di compiled binary dengan Virtual File Spawn.
 - [x] Mengintercept dan memfilter log Vite agar DX menjadi bersih (Silent Mode).
 
-## Fase 3: Penyelesaian Fitur Core
-- [ ] Menyelesaikan `nirmala compile` agar menghasilkan single binary dari proyek user.
-- [ ] Membuat GitHub Actions untuk auto-build binary `nirmala` (Windows, Linux, macOS).
-- [ ] Publikasi ke NPM (`npm i -g nirmala`) sebagai wrapper binary.
+## Fase 3: Penyelesaian Fitur Core (DONE)
+- [x] Menyelesaikan `nirmala compile` agar menghasilkan single binary dari proyek user.
+- [x] Cross-platform `build-engine.ts` (Windows, Linux, macOS, ARM64).
+- [x] Membuat GitHub Actions untuk auto-build binary `nirmala` (Windows, Linux, macOS).
+- [x] Publikasi ke NPM (`@rilaptra/nirmala-engine`) sebagai package bundle murni.
 
-## Fase 4: Ekspansi Fitur
-- [ ] Dukungan Database ORM bawaan (Drizzle adapter).
-- [ ] Plugin system untuk `nirmala.config.ts`.
+## Fase 4: Ekspansi Fitur (IN PROGRESS)
+- [x] Plugin system untuk `nirmala.config.ts` (config loader + lifecycle hooks).
+- [x] Dukungan Database ORM bawaan (Drizzle adapter via `nirmala/db`).
 - [ ] Dukungan SSR Streaming React 19.
+- [ ] Built-in authentication middleware (session/JWT).
+- [ ] File-based middleware system (`src/middleware/*.ts`).
+- [ ] Auto-generated API client dari route types.
+
+## Fase 5: Polish & DX (PLANNED)
+- [ ] `nirmala upgrade` command untuk update template.
+- [ ] `nirmala deploy` command (Docker, Fly.io, VPS).
+- [ ] Interactive `nirmala init` dengan pilihan template.
+- [ ] Telemetry opt-in untuk usage analytics.
+- [ ] VSCode extension untuk autocomplete route types.
