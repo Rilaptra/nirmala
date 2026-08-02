@@ -1,6 +1,6 @@
 {
   "name": "@rilaptra/nirmala-engine",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Nirmala Engine — Fullstack Bun framework compiler",
   "keywords": [
     "bun",
@@ -11,6 +11,14 @@
     "vite",
     "compiler"
   ],
+  "homepage": "https://github.com/Rilaptra/nirmala#readme",
+  "bugs": {
+    "url": "https://github.com/Rilaptra/nirmala/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rilaptra/nirmala.git"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.0] - 2026-08-02
+- 🚀 Added GitHub Actions workflow to automate publishing to NPM upon release
+- ⚙️ Configured Bun as the package manager within the CI pipeline
+- 📦 Updated package.json with repository, homepage, and bugs tracking metadata
+
 ## [0.3.0] - 2026-08-02
 - 🚀 Migrate package to @rilaptra/nirmala-engine and enable distribution via npm.
 - 📦 Update build process to generate a single bundled executable using 'bun build --compile'.
