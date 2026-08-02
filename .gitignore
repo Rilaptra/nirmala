@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Database files (auto-generated)
+data/
+*.db
+
+# Compiled binaries
+build/
+.tanstack/
+.commit-auth.json
+*.xlsx
+*.exe
+
+*.bun-build
+# Config file (auto-generated, user-editable at runtime)
+config.yaml
