@@ -1,9 +1,11 @@
-﻿# 🌙 Nirmala Engine
+# 🌙 Nirmala Engine
 
 > **Nirmala** (Sanskerta): Tanpa cacat, bersih, suci, murni.
 > Sebuah mesin framework fullstack berbasis Bun, Hono, dan React yang menghasilkan _single binary executable_. DX-nya dirancang sedekat mungkin dengan Next.js, namun tetap ringan dan murni.
 
 [![NPM Version](https://img.shields.io/npm/v/@rilaptra/nirmala-engine.svg)](https://www.npmjs.com/package/@rilaptra/nirmala-engine)
+
+> **Kebutuhan runtime:** `Bun >= 1.3.0` (direkomendasikan **`Bun v1.5.0+`** untuk dukungan penuh `Bun.SQL`, `Bun.cron`, `Bun.markdown`, `Bun.Archive`, dan `--aot`/`--trim`).
 
 ## 🚀 Cara Pakai (Untuk Developer Aplikasi)
 
@@ -19,7 +21,7 @@ bunx @rilaptra/nirmala-engine init
 # 3. Install dependency
 bun install
 
-# 4. Mulai development server
+# 4. Mulai development server (opsional: --port 3000)
 bunx @rilaptra/nirmala-engine dev
 ```
 
@@ -33,6 +35,22 @@ bunx @rilaptra/nirmala-engine build
 
 # Compile menjadi binary (.exe / executable)
 bunx @rilaptra/nirmala-engine compile
+
+# Opsi optimasi & cross-compile (Bun v1.5+)
+bunx @rilaptra/nirmala-engine compile --aot --trim --bytecode --target bun-linux-x64
+```
+
+Opsi kompilasi juga bisa dikonfigurasi di `nirmala.config.ts`:
+
+```ts
+export default {
+  compile: {
+    aot: true,
+    trim: true,
+    bytecode: true,
+    target: "bun-linux-x64",
+  },
+};
 ```
 
 ## 🛠 Build Engine (Untuk Kontributor Engine)
@@ -40,6 +58,9 @@ bunx @rilaptra/nirmala-engine compile
 Jika Anda ingin memodifikasi engine Nirmala itu sendiri, clone repo ini lalu jalankan:
 
 ```bash
+# Verifikasi typecheck & unit test
+bun run verify
+
 # Build engine CLI menjadi binary executable
 bun run build:engine
 ```
@@ -50,11 +71,15 @@ Binary akan tersedia di `bin/nirmala.exe` (Windows) atau `bin/nirmala` (Linux/Ma
 
 - **Zero-Config Vite:** User tidak perlu membuat `vite.config.ts`. Engine menyuntikkan plugin Hono, TanStack Router, React, dan Tailwind secara otomatis di memori.
 - **Silent Logs:** Log berisik Vite (optimizer, mkcert) disembunyikan. Konsol hanya menampilkan informasi penting Nirmala.
-- **API Routes:** Gunakan `NMRequest` dan `NMResponse` layaknya Next.js API Routes.
-- **Plugin System:** Dukungan `nirmala.config.ts` untuk custom Vite plugins dan lifecycle hooks.
-- **Drizzle ORM:** Database adapter bawaan terintegrasi dengan `bun:sqlite`.
-- **True Single Binary:** Compile seluruh aplikasi (Frontend + Backend + DB) menjadi 1 file `.exe`.
+- **API Routes (`nirmala/server`):** Gunakan `NMRequest` dan `NMResponse` layaknya Next.js API Routes.
+- **Plugin System (`nirmala/config`):** Dukungan `nirmala.config.ts` untuk custom Vite plugins, Hono middleware, dan lifecycle hooks.
+- **Unified Database (`nirmala/db`):** Mendukung `bun:sqlite`, unified **`Bun.SQL`** (SQLite/PostgreSQL/MySQL), dan Drizzle ORM.
+- **Built-in Auth (`nirmala/auth`):** Primitif autentikasi native Bun (`Bun.password`, `Bun.CSRF`, `Bun.CookieMap`, `Bun.redis` session store) + Hono auth middleware.
+- **Native Bun Modules:** Zero-dependency wrapper untuk **`nirmala/storage`** (`Bun.s3`), **`nirmala/cron`** (`Bun.cron`), dan **`nirmala/content`** (`Bun.markdown` & `Bun.Archive`).
+- **Optimized Single Binary:** Embedded assets dengan kompresi Gzip otomatis (`Bun.gzipSync`), plus flag `--aot`, `--trim`, `--bytecode`, dan cross-compile `--target`.
 
 ## 📖 Dokumentasi
 
-Baca `DOCS.md` untuk arsitektur lebih lanjut.
+- [DOCS.md](./DOCS.md) — Arsitektur engine & referensi Public API lengkap.
+- [PLAN.md](./PLAN.md) — Roadmap & progres pengembangan.
+- [BUN_RESEARCH.md](./BUN_RESEARCH.md) — Riset fitur Bun v1.2–v1.5.0 dan status adopsinya.
