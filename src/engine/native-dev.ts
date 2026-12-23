@@ -1,6 +1,7 @@
 import { existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "./config";
+import { generateRouteTreeIfNeeded } from "./native-build";
 
 /**
  * Vite-less Native Dev Server berbasis Bun v1.5+:
@@ -16,6 +17,8 @@ export async function runNativeDev(userCwd: string) {
   }
 
   const config = await loadConfig(userCwd);
+  await generateRouteTreeIfNeeded(userCwd);
+
   const envPort = process.env.NIRMALA_DEV_PORT
     ? Number(process.env.NIRMALA_DEV_PORT)
     : undefined;

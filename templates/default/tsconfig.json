@@ -17,11 +17,7 @@
       "nirmala/client": ["./src/lib/classes/client.ts"],
       "nirmala/db": ["./src/lib/db/index.ts"],
       "nirmala/auth": ["./src/lib/auth/index.ts"],
-      "nirmala/storage": ["@rilaptra/nirmala-engine/storage"],
-      "nirmala/cron": ["@rilaptra/nirmala-engine/cron"],
-      "nirmala/content": ["@rilaptra/nirmala-engine/content"],
-      "nirmala/ssr": ["./src/lib/ssr/index.ts"],
-      "nirmala/config": ["@rilaptra/nirmala-engine/config"]
+      "nirmala/ssr": ["./src/lib/ssr/index.ts"]
     }
   },
   "include": ["src"]

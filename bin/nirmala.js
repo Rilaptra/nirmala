@@ -330,6 +330,35 @@ import { join as join4 } from "path";
 // src/engine/native-build.ts
 import { existsSync as existsSync3, mkdirSync } from "fs";
 import { join as join3 } from "path";
+async function generateRouteTreeIfNeeded(userCwd) {
+  const genPkgPath = join3(userCwd, "node_modules/@tanstack/router-generator");
+  if (!existsSync3(genPkgPath)) return;
+  try {
+    const mod = await import(genPkgPath);
+    const Generator = mod.Generator;
+    const getConfig = mod.getConfig;
+    if (typeof Generator !== "function" || typeof getConfig !== "function") {
+      return;
+    }
+    const routerConfig = getConfig(
+      {
+        routesDirectory: join3(userCwd, "src/app"),
+        generatedRouteTree: join3(userCwd, "src/routeTree.gen.ts"),
+        routeFileIgnorePattern: "(index|types|route)\\.ts$",
+      },
+      userCwd,
+    );
+    const generator = new Generator({ config: routerConfig, root: userCwd });
+    await generator.run();
+    console.log(
+      "   \uD83D\uDDFA\uFE0F  TanStack routeTree.gen.ts berhasil di-generate.",
+    );
+  } catch (e) {
+    console.warn(
+      `   \u26A0\uFE0F  Gagal generate routeTree.gen.ts: ${e.message}`,
+    );
+  }
+}
 async function runNativeBuild(userCwd) {
   console.log("\u26A1 Nirmala sedang mem-build aplikasi (Bun Native mode)...");
   const indexPath = join3(userCwd, "index.html");
@@ -342,6 +371,7 @@ async function runNativeBuild(userCwd) {
   }
   const config = await loadConfig(userCwd);
   await runHook(config, "beforeBuild", userCwd);
+  await generateRouteTreeIfNeeded(userCwd);
   const plugins = [];
   const twPath = join3(userCwd, "node_modules/bun-plugin-tailwind");
   if (existsSync3(twPath)) {
@@ -682,6 +712,7 @@ async function runNativeDev(userCwd) {
     throw new Error(`index.html tidak ditemukan di ${userCwd}`);
   }
   const config = await loadConfig(userCwd);
+  await generateRouteTreeIfNeeded(userCwd);
   const envPort = process.env.NIRMALA_DEV_PORT
     ? Number(process.env.NIRMALA_DEV_PORT)
     : undefined;

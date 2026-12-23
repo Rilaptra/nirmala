@@ -3,6 +3,43 @@ import { join } from "node:path";
 import { loadConfig, runHook } from "./config";
 
 /**
+ * Meng-generate `src/routeTree.gen.ts` secara otomatis bila project user
+ * memakai `@tanstack/router-generator` (dependency dari `@tanstack/router-vite-plugin`).
+ */
+export async function generateRouteTreeIfNeeded(
+  userCwd: string,
+): Promise<void> {
+  const genPkgPath = join(userCwd, "node_modules/@tanstack/router-generator");
+  if (!existsSync(genPkgPath)) return;
+
+  try {
+    const mod = await import(genPkgPath);
+    const Generator = mod.Generator;
+    const getConfig = mod.getConfig;
+    if (typeof Generator !== "function" || typeof getConfig !== "function") {
+      return;
+    }
+
+    const routerConfig = getConfig(
+      {
+        routesDirectory: join(userCwd, "src/app"),
+        generatedRouteTree: join(userCwd, "src/routeTree.gen.ts"),
+        routeFileIgnorePattern: "(index|types|route)\\.ts$",
+      },
+      userCwd,
+    );
+
+    const generator = new Generator({ config: routerConfig, root: userCwd });
+    await generator.run();
+    console.log("   🗺️  TanStack routeTree.gen.ts berhasil di-generate.");
+  } catch (e) {
+    console.warn(
+      `   ⚠️  Gagal generate routeTree.gen.ts: ${(e as Error).message}`,
+    );
+  }
+}
+
+/**
  * Vite-less Native Build berbasis Bun.build() (v1.5+):
  * Mem-bundle frontend dari index.html (HTML import) dan server SSR tanpa Vite.
  * Otomatis memuat `bun-plugin-tailwind` bila terinstall di project user.
@@ -21,6 +58,9 @@ export async function runNativeBuild(userCwd: string) {
 
   const config = await loadConfig(userCwd);
   await runHook(config, "beforeBuild", userCwd);
+
+  // Generate routeTree.gen.ts bila memakai TanStack Router
+  await generateRouteTreeIfNeeded(userCwd);
 
   // Deteksi opsional bun-plugin-tailwind di project user
   const plugins: Bun.BunPlugin[] = [];
