@@ -29,7 +29,11 @@ Commands:
   version     Show version information
 
 Options:
-  --port <n>  Specify dev server port (default: 5173)
+  --port <n>       Specify dev server port (default: 5173)
+  --aot            Compile to native machine code (experimental, Bun 1.5+)
+  --trim           Strip unused Bun/Node APIs from compiled binary
+  --bytecode       Generate bytecode for faster cold starts
+  --target <name>  Cross-compile target (e.g. bun-linux-x64)
 
 Examples:
   nirmala init
@@ -37,6 +41,7 @@ Examples:
   nirmala dev --port 3000
   nirmala build
   nirmala compile
+  nirmala compile --aot --trim
 `;
 
 function getFlag(name: string): string | undefined {
@@ -66,7 +71,12 @@ async function main() {
     }
 
     case "compile": {
-      await runCompile(userCwd);
+      await runCompile(userCwd, {
+        aot: flags.includes("--aot"),
+        trim: flags.includes("--trim"),
+        bytecode: flags.includes("--bytecode"),
+        target: getFlag("--target"),
+      });
       break;
     }
 

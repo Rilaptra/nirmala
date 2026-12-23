@@ -22,12 +22,17 @@ export async function runBuild(userCwd: string) {
 
   // ─── Build alias map ───────────────────────────────────────────────
   const engineRoot = resolveEngineRoot(__dirname);
-  const serverAlias = existsSync(join(userCwd, "src/lib/classes/server.ts"))
-    ? join(userCwd, "src/lib/classes/server.ts")
-    : join(engineRoot, "src/lib/classes/server.ts");
-  const dbAlias = existsSync(join(userCwd, "src/lib/db/index.ts"))
-    ? join(userCwd, "src/lib/db/index.ts")
-    : join(engineRoot, "src/lib/db/index.ts");
+  const resolveLib = (relPath: string) =>
+    existsSync(join(userCwd, relPath))
+      ? join(userCwd, relPath)
+      : join(engineRoot, relPath);
+
+  const serverAlias = resolveLib("src/lib/classes/server.ts");
+  const dbAlias = resolveLib("src/lib/db/index.ts");
+  const authAlias = resolveLib("src/lib/auth/index.ts");
+  const storageAlias = resolveLib("src/lib/storage/index.ts");
+  const cronAlias = resolveLib("src/lib/cron/index.ts");
+  const contentAlias = resolveLib("src/lib/content/index.ts");
   const configAlias = join(engineRoot, "src/engine/config.ts");
 
   const userAlias = config.alias ?? {};
@@ -51,6 +56,10 @@ const aliasConfig = {
   "@": "${esc(join(userCwd, "src"))}",
   "nirmala/server": "${esc(serverAlias)}",
   "nirmala/db": "${esc(dbAlias)}",
+  "nirmala/auth": "${esc(authAlias)}",
+  "nirmala/storage": "${esc(storageAlias)}",
+  "nirmala/cron": "${esc(cronAlias)}",
+  "nirmala/content": "${esc(contentAlias)}",
   "nirmala/config": "${esc(configAlias)}",
   ${aliasEntries}
 };

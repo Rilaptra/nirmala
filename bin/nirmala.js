@@ -72,6 +72,10 @@ var require_package = __commonJS(function (exports, module) {
     exports: {
       "./server": "./src/lib/classes/server.ts",
       "./db": "./src/lib/db/index.ts",
+      "./auth": "./src/lib/auth/index.ts",
+      "./storage": "./src/lib/storage/index.ts",
+      "./cron": "./src/lib/cron/index.ts",
+      "./content": "./src/lib/content/index.ts",
       "./config": "./src/engine/config.ts",
     },
     files: [
@@ -84,6 +88,9 @@ var require_package = __commonJS(function (exports, module) {
     ],
     scripts: {
       "build:engine": "bun run build-engine.ts",
+      check: "bun check",
+      test: "bun test",
+      verify: "bun check && bun test",
       prepublishOnly:
         "bun build ./bin/nirmala.ts --outfile ./bin/nirmala.js --target bun",
     },
@@ -94,7 +101,7 @@ var require_package = __commonJS(function (exports, module) {
       "@types/bun": "^1.3.14",
     },
     engines: {
-      bun: ">=1.1.0",
+      bun: ">=1.3.0",
     },
   };
 });
@@ -206,12 +213,16 @@ async function runBuild(userCwd) {
   const config = await loadConfig(userCwd);
   await runHook(config, "beforeBuild", userCwd);
   const engineRoot = resolveEngineRoot(__dirname);
-  const serverAlias = existsSync2(join2(userCwd, "src/lib/classes/server.ts"))
-    ? join2(userCwd, "src/lib/classes/server.ts")
-    : join2(engineRoot, "src/lib/classes/server.ts");
-  const dbAlias = existsSync2(join2(userCwd, "src/lib/db/index.ts"))
-    ? join2(userCwd, "src/lib/db/index.ts")
-    : join2(engineRoot, "src/lib/db/index.ts");
+  const resolveLib = (relPath) =>
+    existsSync2(join2(userCwd, relPath))
+      ? join2(userCwd, relPath)
+      : join2(engineRoot, relPath);
+  const serverAlias = resolveLib("src/lib/classes/server.ts");
+  const dbAlias = resolveLib("src/lib/db/index.ts");
+  const authAlias = resolveLib("src/lib/auth/index.ts");
+  const storageAlias = resolveLib("src/lib/storage/index.ts");
+  const cronAlias = resolveLib("src/lib/cron/index.ts");
+  const contentAlias = resolveLib("src/lib/content/index.ts");
   const configAlias = join2(engineRoot, "src/engine/config.ts");
   const userAlias = config.alias ?? {};
   const aliasEntries = Object.entries(userAlias).map(
@@ -233,6 +244,10 @@ const aliasConfig = {
   "@": "${esc(join2(userCwd, "src"))}",
   "nirmala/server": "${esc(serverAlias)}",
   "nirmala/db": "${esc(dbAlias)}",
+  "nirmala/auth": "${esc(authAlias)}",
+  "nirmala/storage": "${esc(storageAlias)}",
+  "nirmala/cron": "${esc(cronAlias)}",
+  "nirmala/content": "${esc(contentAlias)}",
   "nirmala/config": "${esc(configAlias)}",
   ${aliasEntries}
 };
@@ -307,10 +322,15 @@ import {
 } from "fs";
 import { homedir } from "os";
 import { join as join3, relative, sep } from "path";
-var { $ } = globalThis.Bun;
-async function runCompile(userCwd) {
+async function runCompile(userCwd, cliOptions) {
   console.log("\u2699\uFE0F Memulai proses kompilasi Nirmala...");
   const config = await loadConfig(userCwd);
+  const compileOpts = {
+    aot: cliOptions?.aot || config.compile?.aot,
+    trim: cliOptions?.trim || config.compile?.trim,
+    bytecode: cliOptions?.bytecode || config.compile?.bytecode,
+    target: cliOptions?.target || config.compile?.target,
+  };
   await runHook(config, "beforeCompile", userCwd);
   await runBuild(userCwd);
   console.log("\uD83D\uDCDD Meng-embed aset frontend...");
@@ -359,7 +379,36 @@ async function runCompile(userCwd) {
   const binaryExt = isWindows ? ".exe" : "";
   const outputBase = join3(userCwd, "build", `${appName}${binaryExt}`);
   mkdirSync(join3(userCwd, "build"), { recursive: true });
-  await $`bun build --compile --minify --sourcemap=none --outfile=${outputBase} ${join3(userCwd, "dist/entry.ts")}`;
+  const compileArgs = [
+    "bun",
+    "build",
+    "--compile",
+    "--minify",
+    "--sourcemap=none",
+    `--outfile=${outputBase}`,
+  ];
+  if (compileOpts.aot) compileArgs.push("--aot");
+  if (compileOpts.trim) compileArgs.push("--trim");
+  if (compileOpts.bytecode) compileArgs.push("--bytecode");
+  if (compileOpts.target) compileArgs.push(`--target=${compileOpts.target}`);
+  compileArgs.push(join3(userCwd, "dist/entry.ts"));
+  const activeFlags = [
+    compileOpts.aot && "--aot",
+    compileOpts.trim && "--trim",
+    compileOpts.bytecode && "--bytecode",
+    compileOpts.target && `--target=${compileOpts.target}`,
+  ].filter(Boolean);
+  if (activeFlags.length > 0) {
+    console.log(`   \u26A1 Optimization flags: ${activeFlags.join(" ")}`);
+  }
+  const compileProc = Bun.spawn(compileArgs, {
+    cwd: userCwd,
+    stdio: ["inherit", "inherit", "inherit"],
+  });
+  const compileExit = await compileProc.exited;
+  if (compileExit !== 0) {
+    throw new Error(`Kompilasi binary gagal dengan exit code ${compileExit}.`);
+  }
   console.log(`\u2705 Binary berhasil dibuat: build/${appName}${binaryExt}`);
   await runHook(config, "afterCompile", userCwd);
 }
@@ -520,12 +569,16 @@ async function runDev(userCwd) {
     envPort && !Number.isNaN(envPort) ? envPort : (config.devPort ?? 5173);
   const https = config.https ?? true;
   const engineRoot = resolveEngineRoot(__dirname);
-  const serverAlias = existsSync4(join4(userCwd, "src/lib/classes/server.ts"))
-    ? join4(userCwd, "src/lib/classes/server.ts")
-    : join4(engineRoot, "src/lib/classes/server.ts");
-  const dbAlias = existsSync4(join4(userCwd, "src/lib/db/index.ts"))
-    ? join4(userCwd, "src/lib/db/index.ts")
-    : join4(engineRoot, "src/lib/db/index.ts");
+  const resolveLib = (relPath) =>
+    existsSync4(join4(userCwd, relPath))
+      ? join4(userCwd, relPath)
+      : join4(engineRoot, relPath);
+  const serverAlias = resolveLib("src/lib/classes/server.ts");
+  const dbAlias = resolveLib("src/lib/db/index.ts");
+  const authAlias = resolveLib("src/lib/auth/index.ts");
+  const storageAlias = resolveLib("src/lib/storage/index.ts");
+  const cronAlias = resolveLib("src/lib/cron/index.ts");
+  const contentAlias = resolveLib("src/lib/content/index.ts");
   const configAlias = join4(engineRoot, "src/engine/config.ts");
   const userAlias = config.alias ?? {};
   const aliasEntries = Object.entries(userAlias).map(
@@ -576,6 +629,10 @@ const server = await createServer({
       "@": "${esc(join4(userCwd, "src"))}",
       "nirmala/server": "${esc(serverAlias)}",
       "nirmala/db": "${esc(dbAlias)}",
+      "nirmala/auth": "${esc(authAlias)}",
+      "nirmala/storage": "${esc(storageAlias)}",
+      "nirmala/cron": "${esc(cronAlias)}",
+      "nirmala/content": "${esc(contentAlias)}",
       "nirmala/config": "${esc(configAlias)}",
       ${aliasEntries}
     },
@@ -685,7 +742,11 @@ Commands:
   version     Show version information
 
 Options:
-  --port <n>  Specify dev server port (default: 5173)
+  --port <n>       Specify dev server port (default: 5173)
+  --aot            Compile to native machine code (experimental, Bun 1.5+)
+  --trim           Strip unused Bun/Node APIs from compiled binary
+  --bytecode       Generate bytecode for faster cold starts
+  --target <name>  Cross-compile target (e.g. bun-linux-x64)
 
 Examples:
   nirmala init
@@ -693,6 +754,7 @@ Examples:
   nirmala dev --port 3000
   nirmala build
   nirmala compile
+  nirmala compile --aot --trim
 `;
 function getFlag(name) {
   const idx = flags.indexOf(name);
@@ -716,7 +778,12 @@ async function main() {
       break;
     }
     case "compile": {
-      await runCompile(userCwd);
+      await runCompile(userCwd, {
+        aot: flags.includes("--aot"),
+        trim: flags.includes("--trim"),
+        bytecode: flags.includes("--bytecode"),
+        target: getFlag("--target"),
+      });
       break;
     }
     case "version":

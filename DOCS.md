@@ -18,7 +18,7 @@ Karena binary compiled Bun memiliki keterbatasan dalam melakukan `node_module` r
 
 - **`nirmala init`**: Engine menyalin folder `templates/default` ke `cwd` user.
 - **`nirmala build`**: Sama seperti `dev`, men-spawn proses Vite untuk build SSR & Client ke folder `dist/`.
-- **`nirmala compile`**: Meng-embed hasil build ke dalam string/raw bytes, lalu menjalankan `bun build --compile` untuk membungkus aplikasi user menjadi single binary.
+- **`nirmala compile`**: Meng-embed hasil build ke dalam string/raw bytes, lalu menjalankan `bun build --compile` untuk membungkus aplikasi user menjadi single binary. Mendukung flag `--aot`, `--trim`, `--bytecode`, dan `--target <name>` (juga bisa diatur via `compile` di `nirmala.config.ts`).
 
 ## NPM Package & Bundling
 
@@ -38,15 +38,38 @@ Isi:
 
 ### 2. `nirmala/db`
 
-Database adapter bawaan untuk `bun:sqlite` dan Drizzle ORM.
+Database adapter bawaan untuk `bun:sqlite`, unified `Bun.SQL` (SQLite/PostgreSQL/MySQL), dan Drizzle ORM.
 
-- `createDatabase()`: Menginisialisasi SQLite database.
-- `getDrizzle()`: Lazy-load Drizzle ORM jika user menginstall `drizzle-orm`.
+- `createDatabase()` / `getDrizzle()`: SQLite (`bun:sqlite`) & lazy-load Drizzle ORM.
+- `createSQL()` / `getSQL()`: Unified `Bun.SQL` driver berdasarkan `DATABASE_URL` (`sqlite://`, `postgres://`, `mysql://`).
+- `resetDatabase()`: Reset cache koneksi (termasuk menutup koneksi `Bun.SQL`).
 
 ### 3. `nirmala/config`
 
 Plugin system via `nirmala.config.ts`.
 
-- `NirmalaConfig`: Interface konfigurasi utama.
+- `NirmalaConfig`: Interface konfigurasi utama (termasuk `compile: { aot, trim, bytecode, target }`).
 - `NirmalaPlugin`: Interface untuk membuat plugin custom (Vite plugins, Lifecycle hooks).
 - Lifecycle hooks: `beforeBuild`, `afterBuild`, `beforeCompile`, `afterCompile`.
+
+### 4. `nirmala/auth`
+
+Primitif autentikasi native Bun tanpa dependency eksternal (`Bun.password`, `Bun.CSRF`, `Bun.CookieMap`, `Bun.redis`).
+
+- `hashPassword()` / `verifyPassword()`: Hashing password Argon2id/bcrypt.
+- `generateCsrfToken()` / `verifyCsrfToken()`: Pembuatan & verifikasi token CSRF.
+- `createCookieJar()`: Wrapper `Bun.CookieMap`.
+- `createRedisSessionStore()`: Session store berbasis `Bun.redis`.
+- `createAuthMiddleware()`: Middleware Hono untuk verifikasi cookie/Bearer session dan proteksi CSRF opsional.
+
+### 5. `nirmala/storage`
+
+Object storage adapter berbasis `Bun.s3` (`uploadFile`, `readFile`, `deleteFile`, `fileExists`, `presignUrl`).
+
+### 6. `nirmala/cron`
+
+Scheduler background job berbasis `Bun.cron` (`scheduleJob`).
+
+### 7. `nirmala/content`
+
+Utilitas konten berbasis `Bun.markdown` dan `Bun.Archive` (`renderMarkdown`, `renderMarkdownAnsi`, `createArchive`).

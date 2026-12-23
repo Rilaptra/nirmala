@@ -8,15 +8,23 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { $ } from "bun";
 import { runBuild } from "./build";
-import { loadConfig, runHook } from "./config";
+import { loadConfig, type NirmalaCompileOptions, runHook } from "./config";
 
-export async function runCompile(userCwd: string) {
+export async function runCompile(
+  userCwd: string,
+  cliOptions?: NirmalaCompileOptions,
+) {
   console.log("⚙️ Memulai proses kompilasi Nirmala...");
 
   // ─── Load config & run beforeCompile hooks ─────────────────────────
   const config = await loadConfig(userCwd);
+  const compileOpts: NirmalaCompileOptions = {
+    aot: cliOptions?.aot || config.compile?.aot,
+    trim: cliOptions?.trim || config.compile?.trim,
+    bytecode: cliOptions?.bytecode || config.compile?.bytecode,
+    target: cliOptions?.target || config.compile?.target,
+  };
   await runHook(config, "beforeCompile", userCwd);
 
   // 1. Jalankan build dulu
@@ -78,7 +86,38 @@ export async function runCompile(userCwd: string) {
 
   mkdirSync(join(userCwd, "build"), { recursive: true });
 
-  await $`bun build --compile --minify --sourcemap=none --outfile=${outputBase} ${join(userCwd, "dist/entry.ts")}`;
+  const compileArgs = [
+    "bun",
+    "build",
+    "--compile",
+    "--minify",
+    "--sourcemap=none",
+    `--outfile=${outputBase}`,
+  ];
+  if (compileOpts.aot) compileArgs.push("--aot");
+  if (compileOpts.trim) compileArgs.push("--trim");
+  if (compileOpts.bytecode) compileArgs.push("--bytecode");
+  if (compileOpts.target) compileArgs.push(`--target=${compileOpts.target}`);
+  compileArgs.push(join(userCwd, "dist/entry.ts"));
+
+  const activeFlags = [
+    compileOpts.aot && "--aot",
+    compileOpts.trim && "--trim",
+    compileOpts.bytecode && "--bytecode",
+    compileOpts.target && `--target=${compileOpts.target}`,
+  ].filter(Boolean);
+  if (activeFlags.length > 0) {
+    console.log(`   ⚡ Optimization flags: ${activeFlags.join(" ")}`);
+  }
+
+  const compileProc = Bun.spawn(compileArgs, {
+    cwd: userCwd,
+    stdio: ["inherit", "inherit", "inherit"],
+  });
+  const compileExit = await compileProc.exited;
+  if (compileExit !== 0) {
+    throw new Error(`Kompilasi binary gagal dengan exit code ${compileExit}.`);
+  }
 
   console.log(`✅ Binary berhasil dibuat: build/${appName}${binaryExt}`);
 

@@ -23,9 +23,25 @@ if (_embedded) {
     const asset = _embedded[urlPath.replace(/^\//, "")];
 
     if (asset) {
-      const headers = { "Content-Type": asset.mime };
-      if (asset.isText) return new Response(asset.content, { headers });
-      return new Response(Bun.file(asset.content), { headers });
+      if (asset.isText) {
+        const acceptEncoding = c.req.header("accept-encoding") || "";
+        if (asset.content.length > 1024 && acceptEncoding.includes("gzip")) {
+          const compressed = Bun.gzipSync(asset.content);
+          return new Response(compressed, {
+            headers: {
+              "Content-Type": asset.mime,
+              "Content-Encoding": "gzip",
+              Vary: "Accept-Encoding",
+            },
+          });
+        }
+        return new Response(asset.content, {
+          headers: { "Content-Type": asset.mime },
+        });
+      }
+      return new Response(Bun.file(asset.content), {
+        headers: { "Content-Type": asset.mime },
+      });
     }
     return next();
   });

@@ -5,7 +5,7 @@ import {
 
 // ─── Types ────────────────────────────────────────────────────────────
 /**
- * Type untuk database instance Nirmala.
+ * Type untuk database instance Nirmala (SQLite).
  */
 export type NMDatabase = {
   run: (sql: string, params?: SQLQueryBindings[]) => void;
@@ -15,11 +15,44 @@ export type NMDatabase = {
 };
 
 let _db: NMDatabase | null = null;
+let _sql: InstanceType<typeof Bun.SQL> | null = null;
 let _drizzleDb: unknown = null;
 
-// ─── Database Creation ────────────────────────────────────────────────
+// ─── Unified Bun.SQL (SQLite / PostgreSQL / MySQL) ────────────────────
 /**
- * Membuat (atau mendapatkan) instance database Nirmala.
+ * Membuat instance Bun.SQL unified (zero-dependency) untuk SQLite, PostgreSQL, atau MySQL.
+ * Driver dideteksi otomatis dari connection URL (contoh: `sqlite://data/app.db`,
+ * `postgres://user:pass@localhost:5432/db`, `mysql://user:pass@localhost:3306/db`).
+ */
+export function createSQL(
+  connectionUrl?: string,
+): InstanceType<typeof Bun.SQL> {
+  if (_sql && !connectionUrl) return _sql;
+
+  const rawUrl =
+    connectionUrl || process.env.DATABASE_URL || "sqlite://data/app.db";
+  const url =
+    rawUrl.includes("://") || rawUrl === ":memory:"
+      ? rawUrl === ":memory:"
+        ? "sqlite://:memory:"
+        : rawUrl
+      : `sqlite://${rawUrl}`;
+
+  const client = new Bun.SQL(url);
+  if (!connectionUrl) _sql = client;
+  return client;
+}
+
+/**
+ * Mengambil instance default Bun.SQL (membuat baru bila belum ada).
+ */
+export function getSQL(connectionUrl?: string): InstanceType<typeof Bun.SQL> {
+  return _sql ?? createSQL(connectionUrl);
+}
+
+// ─── Database Creation (bun:sqlite) ───────────────────────────────────
+/**
+ * Membuat (atau mendapatkan) instance database SQLite Nirmala.
  *
  * @param dbPath - Path ke file SQLite (default: data/app.db)
  * @param options - Konfigurasi tambahan
@@ -39,10 +72,8 @@ export function createDatabase(
   if (_db) return _db;
 
   const path = dbPath || process.env.DATABASE_URL || "data/app.db";
-  // Perbaikan: Gunakan class Database yang diimpor, bukan namespace Bun
   const sqlite = new BunSqliteDatabase(path);
 
-  // Pragmas
   const journalMode = options?.journalMode ?? "WAL";
   const foreignKeys = options?.foreignKeys ?? true;
 
@@ -75,11 +106,6 @@ export function createDatabase(
 /**
  * Mendapatkan instance Drizzle ORM.
  * Memerlukan `drizzle-orm` terinstall di project user.
- *
- * @example
- * import { getDrizzle } from "nirmala/db";
- * import * as schema from "./schema";
- * const db = getDrizzle(schema);
  */
 export async function getDrizzle(schema?: Record<string, unknown>) {
   if (_drizzleDb) return _drizzleDb;
@@ -100,7 +126,15 @@ export async function getDrizzle(schema?: Record<string, unknown>) {
 }
 
 // ─── Database Reset (untuk testing/dev) ───────────────────────────────
-export function resetDatabase() {
+export async function resetDatabase(): Promise<void> {
+  if (_sql) {
+    try {
+      await _sql.close();
+    } catch {
+      // Ignore close errors during reset
+    }
+    _sql = null;
+  }
   _db = null;
   _drizzleDb = null;
 }

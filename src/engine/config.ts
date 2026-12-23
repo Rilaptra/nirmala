@@ -28,10 +28,25 @@ export interface NirmalaPlugin {
   vitePlugins?: (userCwd: string) => Promise<unknown[]> | unknown[];
 }
 
+// ─── Compile Options Interface ────────────────────────────────────────
+export interface NirmalaCompileOptions {
+  /** (EXPERIMENTAL) Kompilasi AOT ke machine code via `bun build --compile --aot` */
+  aot?: boolean;
+  /** Generate bytecode untuk cold start lebih cepat */
+  bytecode?: boolean;
+  /** Target cross-compilation (contoh: bun-linux-x64, bun-windows-x64) */
+  target?: string;
+  /** (EXPERIMENTAL) Buang API Bun/Node yang tidak terpakai untuk memperkecil binary */
+  trim?: boolean;
+}
+
 // ─── Config Interface ─────────────────────────────────────────────────
 export interface NirmalaConfig {
   /** Custom Vite aliases (merged dengan default) */
   alias?: Record<string, string>;
+
+  /** Opsi kompilasi binary (digunakan oleh `nirmala compile`) */
+  compile?: NirmalaCompileOptions;
 
   /** Dev server port (default: 5173) */
   devPort?: number;

@@ -61,6 +61,9 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Verify (typecheck & tests)
+        run: bun run verify
+
       - name: Build engine binary
         run: bun run build:engine -- --target=${{ matrix.target }}
 
