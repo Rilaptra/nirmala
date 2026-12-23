@@ -1,9 +1,15 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-23
 
 ### Added
 
+- 🎉 **Fase 5 selesai — Nirmala Engine v1.0.0:**
+  - Interactive `nirmala init` dengan pilihan template `default` (Vite) dan `native` (Vite-less Bun v1.5+, `templates/native/`).
+  - `nirmala upgrade` untuk menyinkronkan file runtime inti (`--dry-run`, `--force`, `--template`).
+  - `nirmala deploy` untuk generate konfigurasi deployment (`docker`, `fly`, `vps`).
+  - `nirmala telemetry` strictly opt-in (`status | enable | disable`).
+  - VSCode extension (`editors/vscode/`) untuk autocomplete `nirmala/*`, `/api/*` routes, dan snippets.
 - 🧩 **Phase 4 selesai:**
   - File-based middleware system (`src/middleware/*.ts`) via `registerMiddlewares()` di `nirmala/server` dengan contoh `templates/default/src/middleware/logger.ts`.
   - Auto-generated type-safe API client (`nirmala/client`: `createApiClient<AppType>()`, `createTypedFetcher()`).

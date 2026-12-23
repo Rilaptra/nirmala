@@ -44,7 +44,7 @@ var __commonJS = (cb, mod) => () => (
 var require_package = __commonJS(function (exports, module) {
   module.exports = {
     name: "@rilaptra/nirmala-engine",
-    version: "0.5.0",
+    version: "1.0.0",
     description: "Nirmala Engine \u2014 Fullstack Bun framework compiler",
     keywords: [
       "bun",
@@ -518,17 +518,174 @@ async function runCompile(userCwd, cliOptions) {
   await runHook(config, "afterCompile", userCwd);
 }
 
-// src/engine/dev.ts
+// src/engine/deploy.ts
 import {
   existsSync as existsSync5,
-  unlinkSync as unlinkSync2,
+  mkdirSync as mkdirSync3,
+  readFileSync,
   writeFileSync as writeFileSync3,
 } from "fs";
-import { join as join5 } from "path";
+import { dirname, join as join5 } from "path";
+var VALID_TARGETS = ["docker", "fly", "vps"];
+function getAppName(userCwd) {
+  const pkgPath = join5(userCwd, "package.json");
+  if (!existsSync5(pkgPath)) return "my-nirmala-app";
+  try {
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
+    return (pkg.name || "my-nirmala-app").replace(/[^a-zA-Z0-9._-]/g, "-");
+  } catch {
+    return "my-nirmala-app";
+  }
+}
+function buildDockerfile(appName) {
+  return `# Stage 1: Build & compile single binary
+FROM oven/bun:1-slim AS builder
+WORKDIR /app
+
+COPY package.json bun.lock* ./
+RUN bun install --frozen-lockfile || bun install
+
+COPY . .
+RUN bunx @rilaptra/nirmala-engine compile --native --target bun-linux-x64
+
+# Stage 2: Minimal runtime image (zero node_modules)
+FROM debian:bookworm-slim AS runtime
+WORKDIR /app
+
+COPY --from=builder /app/build/${appName} /app/server
+RUN chmod +x /app/server
+
+ENV NODE_ENV=production
+ENV PORT=3000
+EXPOSE 3000
+
+CMD ["/app/server"]
+`;
+}
+function buildDockerignore() {
+  return `node_modules
+.git
+dist
+build
+*.log
+.env
+.env.*
+!.env.example
+`;
+}
+function buildFlyToml(appName) {
+  return `app = "${appName}"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+`;
+}
+function buildSystemdService(appName) {
+  return `[Unit]
+Description=Nirmala App (${appName})
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/${appName}
+ExecStart=/opt/${appName}/server
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+Environment=PORT=3000
+
+[Install]
+WantedBy=multi-user.target
+`;
+}
+function buildVpsDeployScript(appName) {
+  return `#!/usr/bin/env bash
+set -euo pipefail
+
+APP_NAME="${appName}"
+APP_DIR="/opt/\${APP_NAME}"
+
+echo "\uD83D\uDD28 Compiling \${APP_NAME}..."
+bunx @rilaptra/nirmala-engine compile --native --target bun-linux-x64
+
+echo "\uD83D\uDE80 Deploying binary to \${APP_DIR}..."
+sudo mkdir -p "\${APP_DIR}"
+sudo cp "build/\${APP_NAME}" "\${APP_DIR}/server"
+sudo chmod +x "\${APP_DIR}/server"
+
+if [ -f "deploy/nirmala.service" ]; then
+  sudo cp deploy/nirmala.service "/etc/systemd/system/\${APP_NAME}.service"
+  sudo systemctl daemon-reload
+  sudo systemctl enable "\${APP_NAME}"
+  sudo systemctl restart "\${APP_NAME}"
+fi
+
+echo "\u2705 \${APP_NAME} deployed!"
+`;
+}
+async function runDeploy(userCwd, target = "docker", options) {
+  if (!VALID_TARGETS.includes(target)) {
+    throw new Error(
+      `Deploy target tidak dikenal: "${target}". Pilihan valid: ${VALID_TARGETS.join(", ")}`,
+    );
+  }
+  const appName = getAppName(userCwd);
+  const force = options?.force ?? false;
+  const filesToWrite = [];
+  if (target === "docker" || target === "fly") {
+    filesToWrite.push(
+      { rel: "Dockerfile", content: buildDockerfile(appName) },
+      { rel: ".dockerignore", content: buildDockerignore() },
+    );
+  }
+  if (target === "fly") {
+    filesToWrite.push({ rel: "fly.toml", content: buildFlyToml(appName) });
+  }
+  if (target === "vps") {
+    filesToWrite.push(
+      { rel: "deploy/nirmala.service", content: buildSystemdService(appName) },
+      { rel: "deploy/deploy.sh", content: buildVpsDeployScript(appName) },
+    );
+  }
+  const written = [];
+  for (const item of filesToWrite) {
+    const dest = join5(userCwd, item.rel);
+    if (existsSync5(dest) && !force) {
+      console.log(`   \u23ED\uFE0F  Dilewati (sudah ada): ${item.rel}`);
+      continue;
+    }
+    mkdirSync3(dirname(dest), { recursive: true });
+    writeFileSync3(dest, item.content, "utf-8");
+    written.push(item.rel);
+    console.log(`   \uD83D\uDCC4 Dibuat: ${item.rel}`);
+  }
+  console.log(`\u2705 Konfigurasi deploy (${target}) siap untuk ${appName}!`);
+  return written;
+}
+
+// src/engine/dev.ts
+import {
+  existsSync as existsSync6,
+  unlinkSync as unlinkSync2,
+  writeFileSync as writeFileSync4,
+} from "fs";
+import { join as join6 } from "path";
 var __dirname = "C:\\SHEVA\\Project\\nirmala\\src\\engine";
 async function runDev(userCwd) {
   console.log("\uD83C\uDF19 Memulai Nirmala Dev Server...");
-  if (!existsSync5(join5(userCwd, "node_modules", "vite"))) {
+  if (!existsSync6(join6(userCwd, "node_modules", "vite"))) {
     throw new Error(
       "Dependencies belum terinstall. Jalankan 'bun install' terlebih dahulu.",
     );
@@ -542,9 +699,9 @@ async function runDev(userCwd) {
   const https = config.https ?? true;
   const engineRoot = resolveEngineRoot(__dirname);
   const resolveLib = (relPath) =>
-    existsSync5(join5(userCwd, relPath))
-      ? join5(userCwd, relPath)
-      : join5(engineRoot, relPath);
+    existsSync6(join6(userCwd, relPath))
+      ? join6(userCwd, relPath)
+      : join6(engineRoot, relPath);
   const serverAlias = resolveLib("src/lib/classes/server.ts");
   const clientAlias = resolveLib("src/lib/classes/client.ts");
   const dbAlias = resolveLib("src/lib/db/index.ts");
@@ -553,13 +710,13 @@ async function runDev(userCwd) {
   const cronAlias = resolveLib("src/lib/cron/index.ts");
   const contentAlias = resolveLib("src/lib/content/index.ts");
   const ssrAlias = resolveLib("src/lib/ssr/index.ts");
-  const configAlias = join5(engineRoot, "src/engine/config.ts");
+  const configAlias = join6(engineRoot, "src/engine/config.ts");
   const userAlias = config.alias ?? {};
   const aliasEntries = Object.entries(userAlias).map(
     ([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`,
   ).join(`,
       `);
-  const tempFile = join5(userCwd, ".nirmala-dev.mjs");
+  const tempFile = join6(userCwd, ".nirmala-dev.mjs");
   const esc = (p) => p.replace(/\\/g, "\\\\");
   const pluginLoadCode = generateVitePluginLoaderCode(userCwd);
   const script = `
@@ -580,7 +737,7 @@ const server = await createServer({
   plugins: [
     ${https ? "mkcert()," : ""}
     honoDevServer({
-      entry: "${esc(join5(userCwd, "src/app/api/index.ts"))}",
+      entry: "${esc(join6(userCwd, "src/app/api/index.ts"))}",
       injectClientScript: false,
       exclude: [
         /^\\/@.*/, /^\\/src\\/.*/, /^\\/node_modules\\/.*/, /^\\/__vite.*/,
@@ -590,8 +747,8 @@ const server = await createServer({
       ],
     }),
     tanstackRouter({
-      routesDirectory: "${esc(join5(userCwd, "src/app"))}",
-      generatedRouteTree: "${esc(join5(userCwd, "src/routeTree.gen.ts"))}",
+      routesDirectory: "${esc(join6(userCwd, "src/app"))}",
+      generatedRouteTree: "${esc(join6(userCwd, "src/routeTree.gen.ts"))}",
       routeFileIgnorePattern: "(index|types|route)\\\\.ts$",
     }),
     tailwindcss(),
@@ -600,7 +757,7 @@ const server = await createServer({
   ],
   resolve: {
     alias: {
-      "@": "${esc(join5(userCwd, "src"))}",
+      "@": "${esc(join6(userCwd, "src"))}",
       "nirmala/server": "${esc(serverAlias)}",
       "nirmala/client": "${esc(clientAlias)}",
       "nirmala/db": "${esc(dbAlias)}",
@@ -621,7 +778,7 @@ console.log("\\n\uD83D\uDE80 Nirmala berjalan di:");
 console.log("   \u27A1  Local:   ${https ? "https" : "http"}://localhost:${devPort}");
 console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
 `;
-  writeFileSync3(tempFile, script);
+  writeFileSync4(tempFile, script);
   const proc = Bun.spawn(["bun", "run", tempFile], {
     cwd: userCwd,
     stdio: ["inherit", "pipe", "pipe"],
@@ -656,7 +813,7 @@ console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
   readStderr();
   const cleanup = () => {
     try {
-      if (existsSync5(tempFile)) unlinkSync2(tempFile);
+      if (existsSync6(tempFile)) unlinkSync2(tempFile);
     } catch {}
   };
   process.on("exit", cleanup);
@@ -673,17 +830,64 @@ console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
 }
 
 // src/engine/init.ts
-import { cpSync, existsSync as existsSync6, readdirSync } from "fs";
-import { join as join6 } from "path";
+import { cpSync, existsSync as existsSync7, readdirSync } from "fs";
+import { join as join7 } from "path";
+import { createInterface } from "readline/promises";
 var __dirname = "C:\\SHEVA\\Project\\nirmala\\src\\engine";
-async function initProject(userCwd) {
-  console.log("\uD83C\uDF31 Menginisialisasi proyek Nirmala baru...");
-  const templatePath = join6(resolveEngineRoot(__dirname), "templates/default");
-  if (!existsSync6(templatePath)) {
-    throw new Error("Template default tidak ditemukan di engine Nirmala!");
+var VALID_TEMPLATES = ["default", "native"];
+async function promptTemplateSelection() {
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  try {
+    console.log(`
+Pilih template Nirmala:`);
+    console.log("  1) default  \u2014 Vite + HTTPS + HMR (default)");
+    console.log(
+      "  2) native   \u2014 Vite-less Bun v1.5+ (HTML Imports + bun --hot)",
+    );
+    const answer = (
+      await rl.question(`
+Pilihan [1/2] (default: 1): `)
+    ).trim();
+    if (answer === "2" || answer.toLowerCase() === "native") {
+      return "native";
+    }
+    return "default";
+  } finally {
+    rl.close();
+  }
+}
+async function initProject(userCwd, options) {
+  let selectedTemplate;
+  if (options?.template) {
+    if (!VALID_TEMPLATES.includes(options.template)) {
+      throw new Error(
+        `Template tidak dikenal: "${options.template}". Pilihan valid: ${VALID_TEMPLATES.join(", ")}`,
+      );
+    }
+    selectedTemplate = options.template;
+  } else if (process.stdin.isTTY) {
+    selectedTemplate = await promptTemplateSelection();
+  } else {
+    selectedTemplate = "default";
+  }
+  console.log(
+    `\uD83C\uDF31 Menginisialisasi proyek Nirmala baru (template: ${selectedTemplate})...`,
+  );
+  const templatePath = join7(
+    resolveEngineRoot(__dirname),
+    "templates",
+    selectedTemplate,
+  );
+  if (!existsSync7(templatePath)) {
+    throw new Error(
+      `Template "${selectedTemplate}" tidak ditemukan di engine Nirmala!`,
+    );
   }
   for (const entry of readdirSync(templatePath)) {
-    cpSync(join6(templatePath, entry), join6(userCwd, entry), {
+    cpSync(join7(templatePath, entry), join7(userCwd, entry), {
       recursive: true,
       force: false,
       errorOnExist: true,
@@ -692,23 +896,26 @@ async function initProject(userCwd) {
   console.log("\u2705 Proyek berhasil diinisialisasi!");
   console.log("Langkah selanjutnya:");
   console.log("  1. Jalankan: bun install");
-  console.log("  2. Jalankan: nirmala dev");
+  console.log(
+    `  2. Jalankan: ${selectedTemplate === "native" ? "nirmala dev --native" : "nirmala dev"}`,
+  );
+  return selectedTemplate;
 }
 
 // src/engine/native-dev.ts
 import {
-  existsSync as existsSync7,
+  existsSync as existsSync8,
   unlinkSync as unlinkSync3,
-  writeFileSync as writeFileSync4,
+  writeFileSync as writeFileSync5,
 } from "fs";
-import { join as join7 } from "path";
+import { join as join8 } from "path";
 async function runNativeDev(userCwd) {
   console.log(
     "\u26A1 Memulai Nirmala Native Dev Server (Vite-less Bun mode)...",
   );
-  const indexPath = join7(userCwd, "index.html");
-  const apiEntryPath = join7(userCwd, "src/app/api/index.ts");
-  if (!existsSync7(indexPath)) {
+  const indexPath = join8(userCwd, "index.html");
+  const apiEntryPath = join8(userCwd, "src/app/api/index.ts");
+  if (!existsSync8(indexPath)) {
     throw new Error(`index.html tidak ditemukan di ${userCwd}`);
   }
   const config = await loadConfig(userCwd);
@@ -718,8 +925,8 @@ async function runNativeDev(userCwd) {
     : undefined;
   const devPort =
     envPort && !Number.isNaN(envPort) ? envPort : (config.devPort ?? 5173);
-  const hasApi = existsSync7(apiEntryPath);
-  const tempFile = join7(userCwd, ".nirmala-native-dev.ts");
+  const hasApi = existsSync8(apiEntryPath);
+  const tempFile = join8(userCwd, ".nirmala-native-dev.ts");
   const esc = (p) => p.replace(/\\/g, "\\\\");
   const script = `// AUTO-GENERATED by Nirmala Native Dev \u2014 DO NOT EDIT
 import indexHtml from "${esc(indexPath)}";
@@ -741,14 +948,14 @@ console.log("\\n\u26A1 Nirmala Native berjalan di:");
 console.log(\`   \u27A1  Local:   \${server.url}\`);
 console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
 `;
-  writeFileSync4(tempFile, script);
+  writeFileSync5(tempFile, script);
   const proc = Bun.spawn(["bun", "--hot", tempFile], {
     cwd: userCwd,
     stdio: ["inherit", "inherit", "inherit"],
   });
   const cleanup = () => {
     try {
-      if (existsSync7(tempFile)) unlinkSync3(tempFile);
+      if (existsSync8(tempFile)) unlinkSync3(tempFile);
     } catch {}
   };
   process.on("exit", cleanup);
@@ -764,6 +971,145 @@ console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
   cleanup();
 }
 
+// src/engine/telemetry.ts
+import {
+  appendFileSync,
+  existsSync as existsSync9,
+  mkdirSync as mkdirSync4,
+  readFileSync as readFileSync2,
+  writeFileSync as writeFileSync6,
+} from "fs";
+import { homedir as homedir2 } from "os";
+import { join as join9 } from "path";
+function getNirmalaHome() {
+  return process.env.NIRMALA_HOME || join9(homedir2(), ".nirmala");
+}
+function getConfigPath() {
+  return join9(getNirmalaHome(), "telemetry.json");
+}
+function getEventsPath() {
+  return join9(getNirmalaHome(), "telemetry-events.jsonl");
+}
+function getTelemetryStatus() {
+  const configPath = getConfigPath();
+  if (process.env.NIRMALA_TELEMETRY === "1") {
+    return { enabled: true, configPath };
+  }
+  if (!existsSync9(configPath)) {
+    return { enabled: false, configPath };
+  }
+  try {
+    const raw = JSON.parse(readFileSync2(configPath, "utf-8"));
+    return { enabled: raw.enabled === true, configPath };
+  } catch {
+    return { enabled: false, configPath };
+  }
+}
+function setTelemetryEnabled(enabled) {
+  const dir = getNirmalaHome();
+  const configPath = getConfigPath();
+  mkdirSync4(dir, { recursive: true });
+  writeFileSync6(
+    configPath,
+    JSON.stringify({ enabled, updatedAt: new Date().toISOString() }, null, 2),
+    "utf-8",
+  );
+  return { enabled, configPath };
+}
+function recordTelemetryEvent(command, durationMs) {
+  const status = getTelemetryStatus();
+  if (!status.enabled) return;
+  try {
+    mkdirSync4(getNirmalaHome(), { recursive: true });
+    const entry = JSON.stringify({
+      command,
+      durationMs: Math.round(durationMs),
+      bunVersion: Bun.version,
+      platform: process.platform,
+      arch: process.arch,
+      timestamp: new Date().toISOString(),
+    });
+    appendFileSync(
+      getEventsPath(),
+      `${entry}
+`,
+      "utf-8",
+    );
+  } catch {}
+}
+
+// src/engine/upgrade.ts
+import {
+  existsSync as existsSync10,
+  mkdirSync as mkdirSync5,
+  readFileSync as readFileSync3,
+  writeFileSync as writeFileSync7,
+} from "fs";
+import { dirname as dirname2, join as join10 } from "path";
+var __dirname = "C:\\SHEVA\\Project\\nirmala\\src\\engine";
+var CORE_FILES = [
+  "src/lib/classes/server.ts",
+  "src/lib/classes/client.ts",
+  "src/lib/db/index.ts",
+  "src/lib/auth/index.ts",
+  "src/lib/ssr/index.ts",
+  "src/server.ts",
+];
+async function runUpgrade(userCwd, options) {
+  const template = options?.template ?? "default";
+  const dryRun = options?.dryRun ?? false;
+  const force = options?.force ?? false;
+  const templateRoot = join10(
+    resolveEngineRoot(__dirname),
+    "templates",
+    template,
+  );
+  if (!existsSync10(templateRoot)) {
+    throw new Error(
+      `Template "${template}" tidak ditemukan di engine Nirmala!`,
+    );
+  }
+  const result = { added: [], updated: [], skipped: [] };
+  console.log(
+    `\uD83D\uDD04 ${dryRun ? "[DRY-RUN] " : ""}Memeriksa pembaruan core Nirmala (template: ${template})...`,
+  );
+  for (const relPath of CORE_FILES) {
+    const srcPath = join10(templateRoot, relPath);
+    const destPath = join10(userCwd, relPath);
+    if (!existsSync10(srcPath)) continue;
+    const srcContent = readFileSync3(srcPath, "utf-8");
+    if (!existsSync10(destPath)) {
+      result.added.push(relPath);
+      if (!dryRun) {
+        mkdirSync5(dirname2(destPath), { recursive: true });
+        writeFileSync7(destPath, srcContent, "utf-8");
+      }
+      continue;
+    }
+    const destContent = readFileSync3(destPath, "utf-8");
+    if (srcContent === destContent) {
+      result.skipped.push(relPath);
+      continue;
+    }
+    const isServerEntry = relPath === "src/server.ts";
+    if (isServerEntry && !force) {
+      result.skipped.push(relPath);
+      continue;
+    }
+    result.updated.push(relPath);
+    if (!dryRun) {
+      writeFileSync7(destPath, srcContent, "utf-8");
+    }
+  }
+  console.log(
+    `   \u2795 Ditambahkan: ${result.added.length}, \uD83D\uDD04 Diperbarui: ${result.updated.length}, \u23ED\uFE0F Dilewati: ${result.skipped.length}`,
+  );
+  if (!dryRun && (result.added.length > 0 || result.updated.length > 0)) {
+    console.log("\u2705 Upgrade core Nirmala selesai!");
+  }
+  return result;
+}
+
 // bin/nirmala.ts
 var args = process.argv.slice(2);
 var command = args[0];
@@ -775,29 +1121,36 @@ Usage:
   nirmala <command> [options]
 
 Commands:
-  init        Initialize a new Nirmala project in current directory
-  dev         Start development server with hot reload (HTTPS)
+  init        Initialize a new Nirmala project (--template default|native)
+  dev         Start development server with hot reload
   build       Build the application (frontend + SSR) to dist/
   compile     Compile the application into a single binary executable
+  upgrade     Sync core Nirmala runtime files from template
+  deploy      Generate deploy config (docker | fly | vps)
+  telemetry   Manage opt-in usage telemetry (status | enable | disable)
   help        Show this help message
   version     Show version information
 
 Options:
-  --port <n>       Specify dev server port (default: 5173)
-  --native         Use Vite-less Bun native mode (HTML imports + bun --hot)
-  --aot            Compile to native machine code (experimental, Bun 1.5+)
-  --trim           Strip unused Bun/Node APIs from compiled binary
-  --bytecode       Generate bytecode for faster cold starts
-  --target <name>  Cross-compile target (e.g. bun-linux-x64)
+  --port <n>            Specify dev server port (default: 5173)
+  --template <name>     Template name for init/upgrade (default | native)
+  --native              Use Vite-less Bun native mode (HTML imports + bun --hot)
+  --aot                 Compile to native machine code (experimental, Bun 1.5+)
+  --trim                Strip unused Bun/Node APIs from compiled binary
+  --bytecode            Generate bytecode for faster cold starts
+  --target <name>       Cross-compile target (e.g. bun-linux-x64)
+  --dry-run             Preview changes without writing files (upgrade)
+  --force               Overwrite existing files (upgrade / deploy)
 
 Examples:
   nirmala init
-  nirmala dev
+  nirmala init --template native
   nirmala dev --native --port 3000
-  nirmala build
   nirmala build --native
-  nirmala compile
   nirmala compile --native --aot --trim
+  nirmala upgrade --dry-run
+  nirmala deploy fly
+  nirmala telemetry enable
 `;
 function getFlag(name) {
   const idx = flags.indexOf(name);
@@ -805,9 +1158,11 @@ function getFlag(name) {
 }
 async function main() {
   const userCwd = process.cwd();
+  const startedAt = performance.now();
   switch (command) {
     case "init": {
-      await initProject(userCwd);
+      const template = getFlag("--template");
+      await initProject(userCwd, { template });
       break;
     }
     case "dev": {
@@ -840,6 +1195,38 @@ async function main() {
       });
       break;
     }
+    case "upgrade": {
+      const template = getFlag("--template");
+      await runUpgrade(userCwd, {
+        dryRun: flags.includes("--dry-run"),
+        force: flags.includes("--force"),
+        template,
+      });
+      break;
+    }
+    case "deploy": {
+      const target = flags.find((f) => !f.startsWith("-")) || "docker";
+      await runDeploy(userCwd, target, {
+        force: flags.includes("--force"),
+      });
+      break;
+    }
+    case "telemetry": {
+      const action = flags[0] || "status";
+      if (action === "enable") {
+        const st = setTelemetryEnabled(true);
+        console.log(`\u2705 Telemetry diaktifkan (${st.configPath})`);
+      } else if (action === "disable") {
+        const st = setTelemetryEnabled(false);
+        console.log(`\uD83D\uDED1 Telemetry dinonaktifkan (${st.configPath})`);
+      } else {
+        const st = getTelemetryStatus();
+        console.log(
+          `Telemetry: ${st.enabled ? "ENABLED" : "DISABLED"} (${st.configPath})`,
+        );
+      }
+      break;
+    }
     case "version":
     case "-v":
     case "--version": {
@@ -847,7 +1234,7 @@ async function main() {
         __toESM(require_package(), 1),
       );
       console.log(
-        `Nirmala Engine v${pkg.default?.version ?? pkg.version ?? "0.1.0"}`,
+        `Nirmala Engine v${pkg.default?.version ?? pkg.version ?? "1.0.0"}`,
       );
       break;
     }
@@ -864,6 +1251,9 @@ async function main() {
       console.log(HELP_TEXT);
       process.exit(1);
     }
+  }
+  if (command && command !== "telemetry" && command !== "help") {
+    recordTelemetryEvent(command, performance.now() - startedAt);
   }
 }
 main().catch((err) => {

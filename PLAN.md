@@ -31,10 +31,10 @@
 - [x] Auto-generated API client dari route types (`nirmala/client`).
 - [x] Arsitektur Vite-less Bun Native mode (`--native` / `mode: "bun"`) dengan HTML Imports + `Bun.serve({ routes })` + `bun --hot` + native `--asset=dist/client`.
 
-## Fase 5: Polish & DX (PLANNED)
+## Fase 5: Polish & DX (DONE)
 
-- [ ] `nirmala upgrade` command untuk update template.
-- [ ] `nirmala deploy` command (Docker, Fly.io, VPS).
-- [ ] Interactive `nirmala init` dengan pilihan template.
-- [ ] Telemetry opt-in untuk usage analytics.
-- [ ] VSCode extension untuk autocomplete route types.
+- [x] `nirmala upgrade` command untuk update template (`--dry-run`, `--force`, `--template`).
+- [x] `nirmala deploy` command (`docker`, `fly`, `vps`).
+- [x] Interactive `nirmala init` dengan pilihan template (`default` & Vite-less `native`).
+- [x] Telemetry opt-in untuk usage analytics (`nirmala telemetry status|enable|disable`).
+- [x] VSCode extension untuk autocomplete route types (`editors/vscode/`).

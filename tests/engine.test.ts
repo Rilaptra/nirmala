@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
@@ -9,6 +15,14 @@ import {
   generateVitePluginLoaderCode,
   resolveEngineRoot,
 } from "../src/engine/config";
+import { runDeploy } from "../src/engine/deploy";
+import { initProject } from "../src/engine/init";
+import {
+  getTelemetryStatus,
+  recordTelemetryEvent,
+  setTelemetryEnabled,
+} from "../src/engine/telemetry";
+import { runUpgrade } from "../src/engine/upgrade";
 import {
   createCookieJar,
   generateCsrfToken,
@@ -182,5 +196,88 @@ describe("v1.0: native compile entry", () => {
     expect(code).toContain("__NIRMALA_EMBEDDED_DIR__");
     expect(code).toContain('join(import.meta.dir, "dist/client")');
     expect(code).not.toContain("_embeds.ts");
+  });
+});
+
+describe("phase 5: init, upgrade, deploy, telemetry", () => {
+  test("initProject supports Vite-less native template", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nirmala-native-init-"));
+    tempDirs.push(dir);
+
+    const selected = await initProject(dir, { template: "native" });
+    expect(selected).toBe("native");
+
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8"));
+    expect(pkg.dependencies.vite).toBeUndefined();
+    expect(pkg.dependencies["bun-plugin-tailwind"]).toBeDefined();
+    expect(pkg.scripts.dev).toBe("nirmala dev --native");
+    expect(existsSync(join(dir, "nirmala.config.ts"))).toBe(true);
+  });
+
+  test("runUpgrade supports dryRun and syncs missing core files", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nirmala-upgrade-"));
+    tempDirs.push(dir);
+
+    const preview = await runUpgrade(dir, {
+      dryRun: true,
+      template: "default",
+    });
+    expect(preview.added.length).toBeGreaterThan(0);
+    expect(existsSync(join(dir, "src/lib/auth/index.ts"))).toBe(false);
+
+    const applied = await runUpgrade(dir, { template: "default" });
+    expect(applied.added.length).toBeGreaterThan(0);
+    expect(existsSync(join(dir, "src/lib/auth/index.ts"))).toBe(true);
+    expect(existsSync(join(dir, "src/lib/classes/client.ts"))).toBe(true);
+  });
+
+  test("runDeploy generates docker, fly, and vps configs", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nirmala-deploy-"));
+    tempDirs.push(dir);
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({ name: "demo-app" }),
+    );
+
+    await runDeploy(dir, "fly");
+    expect(existsSync(join(dir, "Dockerfile"))).toBe(true);
+    expect(existsSync(join(dir, ".dockerignore"))).toBe(true);
+    expect(existsSync(join(dir, "fly.toml"))).toBe(true);
+    expect(readFileSync(join(dir, "fly.toml"), "utf-8")).toContain(
+      'app = "demo-app"',
+    );
+
+    await runDeploy(dir, "vps");
+    expect(existsSync(join(dir, "deploy/nirmala.service"))).toBe(true);
+    expect(existsSync(join(dir, "deploy/deploy.sh"))).toBe(true);
+  });
+
+  test("telemetry is strictly opt-in and records events when enabled", () => {
+    const home = mkdtempSync(join(tmpdir(), "nirmala-telemetry-"));
+    tempDirs.push(home);
+    const prevHome = process.env.NIRMALA_HOME;
+    const prevTel = process.env.NIRMALA_TELEMETRY;
+    process.env.NIRMALA_HOME = home;
+    delete process.env.NIRMALA_TELEMETRY;
+
+    try {
+      expect(getTelemetryStatus().enabled).toBe(false);
+      recordTelemetryEvent("dev", 120);
+      expect(existsSync(join(home, "telemetry-events.jsonl"))).toBe(false);
+
+      setTelemetryEnabled(true);
+      expect(getTelemetryStatus().enabled).toBe(true);
+      recordTelemetryEvent("build", 240);
+      const log = readFileSync(join(home, "telemetry-events.jsonl"), "utf-8");
+      expect(log).toContain('"command":"build"');
+      expect(log).toContain('"durationMs":240');
+
+      setTelemetryEnabled(false);
+      expect(getTelemetryStatus().enabled).toBe(false);
+    } finally {
+      if (prevHome === undefined) delete process.env.NIRMALA_HOME;
+      else process.env.NIRMALA_HOME = prevHome;
+      if (prevTel !== undefined) process.env.NIRMALA_TELEMETRY = prevTel;
+    }
   });
 });

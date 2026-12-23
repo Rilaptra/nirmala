@@ -1,0 +1,48 @@
+{
+  "Nirmala API Route": {
+    "prefix": "nm-route",
+    "body": [
+      "import { type NMRequest, NMResponse } from \"nirmala/server\";",
+      "",
+      "export const GET = async (_req: NMRequest) => {",
+      "  return NMResponse.json({ message: \"${1:ok}\" });",
+      "};"
+    ],
+    "description": "Create a Nirmala API route handler"
+  },
+  "Nirmala Middleware": {
+    "prefix": "nm-middleware",
+    "body": [
+      "import type { MiddlewareHandler } from \"hono\";",
+      "import type { NMMiddlewareConfig } from \"nirmala/server\";",
+      "",
+      "export const config: NMMiddlewareConfig = {",
+      "  matcher: [\"${1:/api/*}\"],",
+      "};",
+      "",
+      "const middleware: MiddlewareHandler = async (c, next) => {",
+      "  await next();",
+      "};",
+      "",
+      "export default middleware;"
+    ],
+    "description": "Create a file-based Nirmala middleware"
+  },
+  "Nirmala Config": {
+    "prefix": "nm-config",
+    "body": [
+      "import type { NirmalaConfig } from \"nirmala/config\";",
+      "",
+      "export default {",
+      "  mode: \"${1|bun,vite|}\",",
+      "  devPort: ${2:5173},",
+      "  port: ${3:3000},",
+      "  compile: {",
+      "    native: true,",
+      "    trim: true,",
+      "  },",
+      "} satisfies NirmalaConfig;"
+    ],
+    "description": "Create nirmala.config.ts"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["ESNext", "DOM"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["bun", "vite/client"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "nirmala/server": ["./src/lib/classes/server.ts"],
+      "nirmala/client": ["./src/lib/classes/client.ts"],
+      "nirmala/db": ["./src/lib/db/index.ts"],
+      "nirmala/auth": ["./src/lib/auth/index.ts"],
+      "nirmala/ssr": ["./src/lib/ssr/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

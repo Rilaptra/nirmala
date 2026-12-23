@@ -15,13 +15,15 @@ Tidak perlu install global. Gunakan `bunx` langsung untuk inisialisasi proyek ba
 # 1. Buat folder proyek baru dan masuk ke dalamnya
 mkdir my-app && cd my-app
 
-# 2. Inisialisasi dengan Nirmala (mengcopy template)
+# 2. Inisialisasi dengan Nirmala (interaktif: pilih template default atau native)
 bunx @rilaptra/nirmala-engine init
+# atau langsung pilih template Vite-less Bun v1.5+:
+bunx @rilaptra/nirmala-engine init --template native
 
 # 3. Install dependency
 bun install
 
-# 4. Mulai development server (opsional: --port 3000)
+# 4. Mulai development server (opsional: --native --port 3000)
 bunx @rilaptra/nirmala-engine dev
 ```
 
@@ -37,7 +39,12 @@ bunx @rilaptra/nirmala-engine build
 bunx @rilaptra/nirmala-engine compile
 
 # Opsi optimasi & cross-compile (Bun v1.5+)
-bunx @rilaptra/nirmala-engine compile --aot --trim --bytecode --target bun-linux-x64
+bunx @rilaptra/nirmala-engine compile --native --aot --trim --bytecode --target bun-linux-x64
+
+# Perintah tambahan Fase 5 (Polish & DX)
+bunx @rilaptra/nirmala-engine upgrade --dry-run
+bunx @rilaptra/nirmala-engine deploy fly        # docker | fly | vps
+bunx @rilaptra/nirmala-engine telemetry status # status | enable | disable
 ```
 
 Opsi kompilasi juga bisa dikonfigurasi di `nirmala.config.ts`:

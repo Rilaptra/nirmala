@@ -16,7 +16,10 @@ Karena binary compiled Bun memiliki keterbatasan dalam melakukan `node_module` r
 
 ## Cara Kerja Lainnya
 
-- **`nirmala init`**: Engine menyalin folder `templates/default` ke `cwd` user.
+- **`nirmala init`**: Menyalin template `default` (Vite) atau `native` (Vite-less Bun v1.5+) ke `cwd` user. Mendukung prompt interaktif di TTY dan flag `--template <default|native>`.
+- **`nirmala upgrade`**: Menyinkronkan file runtime inti (`src/lib/*` & `src/server.ts`) dari template tanpa menyentuh route aplikasi (`src/app/`). Mendukung `--dry-run`, `--force`, `--template`.
+- **`nirmala deploy`**: Menghasilkan konfigurasi deployment (`docker`, `fly`, `vps`) untuk single binary Nirmala.
+- **`nirmala telemetry`**: Mengelola telemetri lokal opt-in (`status | enable | disable`, default nonaktif).
 - **`nirmala build`**: Build SSR & Client ke folder `dist/`. Mendukung flag `--native` (atau `mode: "bun"` di `nirmala.config.ts`) untuk Vite-less `Bun.build()`.
 - **`nirmala compile`**: Menggunakan native **`--asset=dist/client`** pada `bun build --compile` (menggantikan codegen `_embeds.ts` manual). Mendukung flag `--native`, `--aot`, `--trim`, `--bytecode`, dan `--target <name>` (juga bisa diatur via `compile` di `nirmala.config.ts`).
 

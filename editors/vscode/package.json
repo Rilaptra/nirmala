@@ -1,0 +1,31 @@
+{
+  "name": "nirmala-vscode",
+  "displayName": "Nirmala Engine",
+  "description": "Autocomplete route types, nirmala/* module imports, and snippets for Nirmala fullstack projects.",
+  "version": "1.0.0",
+  "publisher": "rilaptra",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Snippets",
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact"
+  ],
+  "main": "./src/extension.ts",
+  "contributes": {
+    "snippets": [
+      {
+        "language": "typescript",
+        "path": "./snippets/nirmala.json"
+      },
+      {
+        "language": "typescriptreact",
+        "path": "./snippets/nirmala.json"
+      }
+    ]
+  }
+}
