@@ -13,38 +13,32 @@ var __toESMCache_esm;
 var __toESM = (mod, isNodeMode, target) => {
   var canCache = mod != null && typeof mod === "object";
   if (canCache) {
-    var cache = isNodeMode
-      ? (__toESMCache_node ??= new WeakMap())
-      : (__toESMCache_esm ??= new WeakMap());
+    var cache = isNodeMode ? __toESMCache_node ??= new WeakMap : __toESMCache_esm ??= new WeakMap;
     var cached = cache.get(mod);
-    if (cached) return cached;
+    if (cached)
+      return cached;
   }
   target = mod != null ? __create(__getProtoOf(mod)) : {};
-  const to =
-    isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default")
-      ? __defProp(target, "default", { value: mod, enumerable: true })
-      : target;
-  if ((mod && typeof mod === "object") || typeof mod === "function") {
+  const to = isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
+  if (mod && typeof mod === "object" || typeof mod === "function") {
     for (let key of __getOwnPropNames(mod))
       if (!__hasOwnProp.call(to, key))
         __defProp(to, key, {
           get: __accessProp.bind(mod, key),
-          enumerable: true,
+          enumerable: true
         });
   }
-  if (canCache) cache.set(mod, to);
+  if (canCache)
+    cache.set(mod, to);
   return to;
 };
-var __commonJS = (cb, mod) => () => (
-  mod || cb((mod = { exports: {} }).exports, mod),
-  mod.exports
-);
+var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
 
 // package.json
-var require_package = __commonJS(function (exports, module) {
+var require_package = __commonJS(function(exports, module) {
   module.exports = {
     name: "@rilaptra/nirmala-engine",
-    version: "0.4.0",
+    version: "0.5.0",
     description: "Nirmala Engine \u2014 Fullstack Bun framework compiler",
     keywords: [
       "bun",
@@ -53,21 +47,21 @@ var require_package = __commonJS(function (exports, module) {
       "react",
       "hono",
       "vite",
-      "compiler",
+      "compiler"
     ],
     homepage: "https://github.com/Rilaptra/nirmala#readme",
     bugs: {
-      url: "https://github.com/Rilaptra/nirmala/issues",
+      url: "https://github.com/Rilaptra/nirmala/issues"
     },
     repository: {
       type: "git",
-      url: "git+https://github.com/Rilaptra/nirmala.git",
+      url: "git+https://github.com/Rilaptra/nirmala.git"
     },
     license: "MIT",
     type: "module",
     bin: {
       nirmala: "./bin/nirmala.js",
-      nm: "./bin/nirmala.js",
+      nm: "./bin/nirmala.js"
     },
     exports: {
       "./server": "./src/lib/classes/server.ts",
@@ -76,7 +70,7 @@ var require_package = __commonJS(function (exports, module) {
       "./storage": "./src/lib/storage/index.ts",
       "./cron": "./src/lib/cron/index.ts",
       "./content": "./src/lib/content/index.ts",
-      "./config": "./src/engine/config.ts",
+      "./config": "./src/engine/config.ts"
     },
     files: [
       "bin/nirmala.js",
@@ -84,25 +78,24 @@ var require_package = __commonJS(function (exports, module) {
       "src/engine/config.ts",
       "templates/",
       "README.md",
-      "DOCS.md",
+      "DOCS.md"
     ],
     scripts: {
       "build:engine": "bun run build-engine.ts",
       check: "bun check",
       test: "bun test",
       verify: "bun check && bun test",
-      prepublishOnly:
-        "bun build ./bin/nirmala.ts --outfile ./bin/nirmala.js --target bun",
+      prepublishOnly: "bun build ./bin/nirmala.ts --outfile ./bin/nirmala.js --target bun"
     },
     dependencies: {
-      hono: "^4.12.31",
+      hono: "^4.12.31"
     },
     devDependencies: {
-      "@types/bun": "^1.3.14",
+      "@types/bun": "^1.3.14"
     },
     engines: {
-      bun: ">=1.3.0",
-    },
+      bun: ">=1.3.0"
+    }
   };
 });
 
@@ -119,7 +112,7 @@ var DEFAULT_CONFIG = {
   alias: {},
   port: 3000,
   devPort: 5173,
-  https: true,
+  https: true
 };
 function resolveEngineRoot(fromDir = __dirname) {
   const candidates = [join(fromDir, ".."), join(fromDir, "../..")];
@@ -135,10 +128,11 @@ function findConfigPath(userCwd) {
     join(userCwd, "nirmala.config.ts"),
     join(userCwd, "nirmala.config.mts"),
     join(userCwd, "nirmala.config.js"),
-    join(userCwd, "nirmala.config.mjs"),
+    join(userCwd, "nirmala.config.mjs")
   ];
   for (const configPath of configPaths) {
-    if (existsSync(configPath)) return configPath;
+    if (existsSync(configPath))
+      return configPath;
   }
   return null;
 }
@@ -177,7 +171,7 @@ async function loadConfig(userCwd) {
       ...DEFAULT_CONFIG,
       ...userConfig,
       plugins: userConfig.plugins ?? [],
-      alias: { ...DEFAULT_CONFIG.alias, ...userConfig.alias },
+      alias: { ...DEFAULT_CONFIG.alias, ...userConfig.alias }
     };
   } catch (e) {
     console.warn(`\u26A0\uFE0F  Gagal memuat ${configPath}: ${e.message}`);
@@ -186,16 +180,15 @@ async function loadConfig(userCwd) {
   return { ...DEFAULT_CONFIG };
 }
 async function runHook(config, hookName, userCwd) {
-  if (!config.plugins) return;
+  if (!config.plugins)
+    return;
   for (const plugin of config.plugins) {
     const hook = plugin[hookName];
     if (hook) {
       try {
         await hook(userCwd);
       } catch (e) {
-        console.error(
-          `\u274C Plugin "${plugin.name}" ${hookName} error: ${e.message}`,
-        );
+        console.error(`\u274C Plugin "${plugin.name}" ${hookName} error: ${e.message}`);
       }
     }
   }
@@ -206,17 +199,12 @@ var __dirname = "C:\\SHEVA\\Project\\nirmala\\src\\engine";
 async function runBuild(userCwd) {
   console.log("\uD83D\uDCE6 Nirmala sedang mem-build aplikasi Anda...");
   if (!existsSync2(join2(userCwd, "node_modules", "vite"))) {
-    throw new Error(
-      "Dependencies belum terinstall. Jalankan 'bun install' terlebih dahulu.",
-    );
+    throw new Error("Dependencies belum terinstall. Jalankan 'bun install' terlebih dahulu.");
   }
   const config = await loadConfig(userCwd);
   await runHook(config, "beforeBuild", userCwd);
   const engineRoot = resolveEngineRoot(__dirname);
-  const resolveLib = (relPath) =>
-    existsSync2(join2(userCwd, relPath))
-      ? join2(userCwd, relPath)
-      : join2(engineRoot, relPath);
+  const resolveLib = (relPath) => existsSync2(join2(userCwd, relPath)) ? join2(userCwd, relPath) : join2(engineRoot, relPath);
   const serverAlias = resolveLib("src/lib/classes/server.ts");
   const dbAlias = resolveLib("src/lib/db/index.ts");
   const authAlias = resolveLib("src/lib/auth/index.ts");
@@ -225,9 +213,7 @@ async function runBuild(userCwd) {
   const contentAlias = resolveLib("src/lib/content/index.ts");
   const configAlias = join2(engineRoot, "src/engine/config.ts");
   const userAlias = config.alias ?? {};
-  const aliasEntries = Object.entries(userAlias).map(
-    ([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`,
-  ).join(`,
+  const aliasEntries = Object.entries(userAlias).map(([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`).join(`,
       `);
   const tempFile = join2(userCwd, ".nirmala-build.mjs");
   const esc = (p) => p.replace(/\\/g, "\\\\");
@@ -295,11 +281,12 @@ console.log("\u2705 Build frontend & SSR selesai!");
   writeFileSync(tempFile, script);
   const proc = Bun.spawn(["bun", "run", tempFile], {
     cwd: userCwd,
-    stdio: ["inherit", "inherit", "inherit"],
+    stdio: ["inherit", "inherit", "inherit"]
   });
   const cleanup = () => {
     try {
-      if (existsSync2(tempFile)) unlinkSync(tempFile);
+      if (existsSync2(tempFile))
+        unlinkSync(tempFile);
     } catch {}
   };
   process.on("exit", cleanup);
@@ -318,7 +305,7 @@ import {
   mkdirSync,
   readdirSync,
   statSync,
-  writeFileSync as writeFileSync2,
+  writeFileSync as writeFileSync2
 } from "fs";
 import { homedir } from "os";
 import { join as join3, relative, sep } from "path";
@@ -329,7 +316,7 @@ async function runCompile(userCwd, cliOptions) {
     aot: cliOptions?.aot || config.compile?.aot,
     trim: cliOptions?.trim || config.compile?.trim,
     bytecode: cliOptions?.bytecode || config.compile?.bytecode,
-    target: cliOptions?.target || config.compile?.target,
+    target: cliOptions?.target || config.compile?.target
   };
   await runHook(config, "beforeCompile", userCwd);
   await runBuild(userCwd);
@@ -347,18 +334,11 @@ async function runCompile(userCwd, cliOptions) {
   const mkcertDest = join3(userCwd, "dist/client", mkcertName);
   if (mkcertSrc) {
     copyFileSync(mkcertSrc, mkcertDest);
-    console.log(
-      `   \uD83D\uDCCE ${mkcertName} copied from ${mkcertSrc === globalCachePath ? "global cache" : "build folder"} to embed in binary`,
-    );
+    console.log(`   \uD83D\uDCCE ${mkcertName} copied from ${mkcertSrc === globalCachePath ? "global cache" : "build folder"} to embed in binary`);
   } else {
-    console.log(
-      `   \u26A0\uFE0F  ${mkcertName} tidak ditemukan di global cache maupun build/ folder. Binary akan di-compile TANPA mkcert.`,
-    );
+    console.log(`   \u26A0\uFE0F  ${mkcertName} tidak ditemukan di global cache maupun build/ folder. Binary akan di-compile TANPA mkcert.`);
   }
-  generateEmbeds(
-    join3(userCwd, "dist/client"),
-    join3(userCwd, "dist/_embeds.ts"),
-  );
+  generateEmbeds(join3(userCwd, "dist/client"), join3(userCwd, "dist/_embeds.ts"));
   console.log("\uD83D\uDD17 Creating entry point...");
   const entryCode = [
     "// AUTO-GENERATED entry point \u2014 DO NOT EDIT",
@@ -369,7 +349,7 @@ async function runCompile(userCwd, cliOptions) {
     "",
     "// Trigger keep-alive agar binary tidak exit setelah server start",
     'console.log("[entry] Server module loaded.");',
-    "",
+    ""
   ].join(`
 `);
   writeFileSync2(join3(userCwd, "dist/entry.ts"), entryCode);
@@ -385,25 +365,29 @@ async function runCompile(userCwd, cliOptions) {
     "--compile",
     "--minify",
     "--sourcemap=none",
-    `--outfile=${outputBase}`,
+    `--outfile=${outputBase}`
   ];
-  if (compileOpts.aot) compileArgs.push("--aot");
-  if (compileOpts.trim) compileArgs.push("--trim");
-  if (compileOpts.bytecode) compileArgs.push("--bytecode");
-  if (compileOpts.target) compileArgs.push(`--target=${compileOpts.target}`);
+  if (compileOpts.aot)
+    compileArgs.push("--aot");
+  if (compileOpts.trim)
+    compileArgs.push("--trim");
+  if (compileOpts.bytecode)
+    compileArgs.push("--bytecode");
+  if (compileOpts.target)
+    compileArgs.push(`--target=${compileOpts.target}`);
   compileArgs.push(join3(userCwd, "dist/entry.ts"));
   const activeFlags = [
     compileOpts.aot && "--aot",
     compileOpts.trim && "--trim",
     compileOpts.bytecode && "--bytecode",
-    compileOpts.target && `--target=${compileOpts.target}`,
+    compileOpts.target && `--target=${compileOpts.target}`
   ].filter(Boolean);
   if (activeFlags.length > 0) {
     console.log(`   \u26A1 Optimization flags: ${activeFlags.join(" ")}`);
   }
   const compileProc = Bun.spawn(compileArgs, {
     cwd: userCwd,
-    stdio: ["inherit", "inherit", "inherit"],
+    stdio: ["inherit", "inherit", "inherit"]
   });
   const compileExit = await compileProc.exited;
   if (compileExit !== 0) {
@@ -423,10 +407,12 @@ function generateEmbeds(distPath, outputPath) {
       const full = join3(dir, entry);
       const stat = statSync(full);
       if (stat.isDirectory()) {
-        if (entry === ".vite") continue;
+        if (entry === ".vite")
+          continue;
         scan(full);
       } else {
-        if (entry.endsWith(".map")) continue;
+        if (entry.endsWith(".map"))
+          continue;
         files.push(relative(distPath, full).split(sep).join("/"));
       }
     }
@@ -445,7 +431,7 @@ function generateEmbeds(distPath, outputPath) {
     ".svg",
     ".json",
     ".txt",
-    ".xml",
+    ".xml"
   ];
   const MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -470,7 +456,7 @@ function generateEmbeds(distPath, outputPath) {
     ".otf": "font/otf",
     ".eot": "application/vnd.ms-fontobject",
     ".wasm": "application/wasm",
-    ".exe": "application/octet-stream",
+    ".exe": "application/octet-stream"
   };
   const textImports = [];
   const binaryImports = [];
@@ -484,18 +470,12 @@ function generateEmbeds(distPath, outputPath) {
     const varName = `_a${i}`;
     const importPath = `../dist/client/${file}`;
     if (isText) {
-      textImports.push(
-        `import ${varName} from "${importPath}" with { type: "text" };`,
-      );
-      entries.push(
-        `  ${JSON.stringify(file)}: { content: ${varName}, mime: ${JSON.stringify(mime)}, isText: true }`,
-      );
+      textImports.push(`import ${varName} from "${importPath}" with { type: "text" };`);
+      entries.push(`  ${JSON.stringify(file)}: { content: ${varName}, mime: ${JSON.stringify(mime)}, isText: true }`);
       textCount++;
     } else {
       binaryImports.push(`import ${varName} from "${importPath}";`);
-      entries.push(
-        `  ${JSON.stringify(file)}: { content: ${varName}, mime: ${JSON.stringify(mime)}, isText: false }`,
-      );
+      entries.push(`  ${JSON.stringify(file)}: { content: ${varName}, mime: ${JSON.stringify(mime)}, isText: false }`);
       binaryCount++;
     }
   });
@@ -540,39 +520,24 @@ function generateEmbeds(distPath, outputPath) {
 };
 `;
   writeFileSync2(outputPath, code);
-  console.log(
-    `   \uD83D\uDCCE ${files.length} assets embedded ` +
-      `(${textCount} text, ${binaryCount} binary)`,
-  );
+  console.log(`   \uD83D\uDCCE ${files.length} assets embedded ` + `(${textCount} text, ${binaryCount} binary)`);
 }
 
 // src/engine/dev.ts
-import {
-  existsSync as existsSync4,
-  unlinkSync as unlinkSync2,
-  writeFileSync as writeFileSync3,
-} from "fs";
+import { existsSync as existsSync4, unlinkSync as unlinkSync2, writeFileSync as writeFileSync3 } from "fs";
 import { join as join4 } from "path";
 var __dirname = "C:\\SHEVA\\Project\\nirmala\\src\\engine";
 async function runDev(userCwd) {
   console.log("\uD83C\uDF19 Memulai Nirmala Dev Server...");
   if (!existsSync4(join4(userCwd, "node_modules", "vite"))) {
-    throw new Error(
-      "Dependencies belum terinstall. Jalankan 'bun install' terlebih dahulu.",
-    );
+    throw new Error("Dependencies belum terinstall. Jalankan 'bun install' terlebih dahulu.");
   }
   const config = await loadConfig(userCwd);
-  const envPort = process.env.NIRMALA_DEV_PORT
-    ? Number(process.env.NIRMALA_DEV_PORT)
-    : undefined;
-  const devPort =
-    envPort && !Number.isNaN(envPort) ? envPort : (config.devPort ?? 5173);
+  const envPort = process.env.NIRMALA_DEV_PORT ? Number(process.env.NIRMALA_DEV_PORT) : undefined;
+  const devPort = envPort && !Number.isNaN(envPort) ? envPort : config.devPort ?? 5173;
   const https = config.https ?? true;
   const engineRoot = resolveEngineRoot(__dirname);
-  const resolveLib = (relPath) =>
-    existsSync4(join4(userCwd, relPath))
-      ? join4(userCwd, relPath)
-      : join4(engineRoot, relPath);
+  const resolveLib = (relPath) => existsSync4(join4(userCwd, relPath)) ? join4(userCwd, relPath) : join4(engineRoot, relPath);
   const serverAlias = resolveLib("src/lib/classes/server.ts");
   const dbAlias = resolveLib("src/lib/db/index.ts");
   const authAlias = resolveLib("src/lib/auth/index.ts");
@@ -581,9 +546,7 @@ async function runDev(userCwd) {
   const contentAlias = resolveLib("src/lib/content/index.ts");
   const configAlias = join4(engineRoot, "src/engine/config.ts");
   const userAlias = config.alias ?? {};
-  const aliasEntries = Object.entries(userAlias).map(
-    ([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`,
-  ).join(`,
+  const aliasEntries = Object.entries(userAlias).map(([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`).join(`,
       `);
   const tempFile = join4(userCwd, ".nirmala-dev.mjs");
   const esc = (p) => p.replace(/\\/g, "\\\\");
@@ -648,14 +611,11 @@ console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
   writeFileSync3(tempFile, script);
   const proc = Bun.spawn(["bun", "run", tempFile], {
     cwd: userCwd,
-    stdio: ["inherit", "pipe", "pipe"],
+    stdio: ["inherit", "pipe", "pipe"]
   });
   const filterLog = (chunk) => {
     const text = chunk.toString();
-    if (
-      text.includes("[vite] (client) [optimizer]") ||
-      text.includes("vite:plugin:mkcert")
-    ) {
+    if (text.includes("[vite] (client) [optimizer]") || text.includes("vite:plugin:mkcert")) {
       return;
     }
     process.stdout.write(text);
@@ -664,23 +624,28 @@ console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
     const reader = proc.stdout.getReader();
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
-      if (value) filterLog(Buffer.from(value));
+      if (done)
+        break;
+      if (value)
+        filterLog(Buffer.from(value));
     }
   };
   const readStderr = async () => {
     const reader = proc.stderr.getReader();
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
-      if (value) filterLog(Buffer.from(value));
+      if (done)
+        break;
+      if (value)
+        filterLog(Buffer.from(value));
     }
   };
   readStdout();
   readStderr();
   const cleanup = () => {
     try {
-      if (existsSync4(tempFile)) unlinkSync2(tempFile);
+      if (existsSync4(tempFile))
+        unlinkSync2(tempFile);
     } catch {}
   };
   process.on("exit", cleanup);
@@ -697,11 +662,7 @@ console.log("\\nTekan Ctrl+C untuk berhenti.\\n");
 }
 
 // src/engine/init.ts
-import {
-  cpSync,
-  existsSync as existsSync5,
-  readdirSync as readdirSync2,
-} from "fs";
+import { cpSync, existsSync as existsSync5, readdirSync as readdirSync2 } from "fs";
 import { join as join5 } from "path";
 var __dirname = "C:\\SHEVA\\Project\\nirmala\\src\\engine";
 async function initProject(userCwd) {
@@ -714,7 +675,7 @@ async function initProject(userCwd) {
     cpSync(join5(templatePath, entry), join5(userCwd, entry), {
       recursive: true,
       force: false,
-      errorOnExist: true,
+      errorOnExist: true
     });
   }
   console.log("\u2705 Proyek berhasil diinisialisasi!");
@@ -769,7 +730,8 @@ async function main() {
     }
     case "dev": {
       const port = getFlag("--port");
-      if (port) process.env.NIRMALA_DEV_PORT = port;
+      if (port)
+        process.env.NIRMALA_DEV_PORT = port;
       await runDev(userCwd);
       break;
     }
@@ -782,19 +744,15 @@ async function main() {
         aot: flags.includes("--aot"),
         trim: flags.includes("--trim"),
         bytecode: flags.includes("--bytecode"),
-        target: getFlag("--target"),
+        target: getFlag("--target")
       });
       break;
     }
     case "version":
     case "-v":
     case "--version": {
-      const pkg = await Promise.resolve().then(() =>
-        __toESM(require_package(), 1),
-      );
-      console.log(
-        `Nirmala Engine v${pkg.default?.version ?? pkg.version ?? "0.1.0"}`,
-      );
+      const pkg = await Promise.resolve().then(() => __toESM(require_package(), 1));
+      console.log(`Nirmala Engine v${pkg.default?.version ?? pkg.version ?? "0.1.0"}`);
       break;
     }
     case "help":
