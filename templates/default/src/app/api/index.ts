@@ -1,7 +1,12 @@
 import { type Context, Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import type { NMRouteHandler } from "@/lib/classes/server";
-import { NMRequest, type NMResponse } from "@/lib/classes/server";
+import {
+  type NMMiddlewareModule,
+  NMRequest,
+  type NMResponse,
+  type NMRouteHandler,
+  registerMiddlewares,
+} from "@/lib/classes/server";
 
 const app = new Hono();
 
@@ -9,6 +14,11 @@ app.onError((err, c) => {
   console.error(`[API] Error:`, err);
   return c.json({ error: "Terjadi kesalahan internal pada server." }, 500);
 });
+
+const middlewareModules = import.meta.glob("../../middleware/*.ts", {
+  eager: true,
+}) as Record<string, NMMiddlewareModule>;
+registerMiddlewares(app, middlewareModules);
 
 const modules = import.meta.glob("./**/route.ts", { eager: true });
 

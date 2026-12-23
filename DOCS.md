@@ -17,8 +17,8 @@ Karena binary compiled Bun memiliki keterbatasan dalam melakukan `node_module` r
 ## Cara Kerja Lainnya
 
 - **`nirmala init`**: Engine menyalin folder `templates/default` ke `cwd` user.
-- **`nirmala build`**: Sama seperti `dev`, men-spawn proses Vite untuk build SSR & Client ke folder `dist/`.
-- **`nirmala compile`**: Meng-embed hasil build ke dalam string/raw bytes, lalu menjalankan `bun build --compile` untuk membungkus aplikasi user menjadi single binary. Mendukung flag `--aot`, `--trim`, `--bytecode`, dan `--target <name>` (juga bisa diatur via `compile` di `nirmala.config.ts`).
+- **`nirmala build`**: Build SSR & Client ke folder `dist/`. Mendukung flag `--native` (atau `mode: "bun"` di `nirmala.config.ts`) untuk Vite-less `Bun.build()`.
+- **`nirmala compile`**: Menggunakan native **`--asset=dist/client`** pada `bun build --compile` (menggantikan codegen `_embeds.ts` manual). Mendukung flag `--native`, `--aot`, `--trim`, `--bytecode`, dan `--target <name>` (juga bisa diatur via `compile` di `nirmala.config.ts`).
 
 ## NPM Package & Bundling
 
@@ -73,3 +73,15 @@ Scheduler background job berbasis `Bun.cron` (`scheduleJob`).
 ### 7. `nirmala/content`
 
 Utilitas konten berbasis `Bun.markdown` dan `Bun.Archive` (`renderMarkdown`, `renderMarkdownAnsi`, `createArchive`).
+
+### 8. `nirmala/client`
+
+Type-safe API client berbasis Hono RPC (`createApiClient<AppType>()`) dan REST helper (`createTypedFetcher()`).
+
+### 9. `nirmala/ssr`
+
+React 19 SSR Streaming helper (`renderToStream()`, `createStreamingResponse()`).
+
+### 10. File-Based Middleware (`src/middleware/*.ts`)
+
+Auto-loaded dari `templates/default/src/app/api/index.ts` menggunakan `registerMiddlewares()` dengan dukungan `export const config = { matcher: [...] }`.

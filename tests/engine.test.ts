@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Hono } from "hono";
+import { generateCompileEntryCode } from "../src/engine/compile";
 import {
   findConfigPath,
   generateVitePluginLoaderCode,
@@ -14,9 +16,11 @@ import {
   verifyCsrfToken,
   verifyPassword,
 } from "../src/lib/auth";
-import { NMResponse } from "../src/lib/classes/server";
+import { createApiClient, createTypedFetcher } from "../src/lib/classes/client";
+import { NMResponse, registerMiddlewares } from "../src/lib/classes/server";
 import { createArchive, renderMarkdown } from "../src/lib/content";
 import { createDatabase, createSQL, resetDatabase } from "../src/lib/db";
+import { createStreamingResponse, renderToStream } from "../src/lib/ssr";
 
 const tempDirs: string[] = [];
 
@@ -123,5 +127,60 @@ describe("nirmala/content", () => {
     const archive = createArchive({ "hello.txt": "world" });
     const bytes = await archive.bytes();
     expect(bytes.byteLength).toBeGreaterThan(0);
+  });
+});
+
+describe("phase 4: middleware, client, ssr", () => {
+  test("registerMiddlewares mounts handlers in sorted order with matchers", async () => {
+    const app = new Hono();
+    const calls: string[] = [];
+
+    registerMiddlewares(app, {
+      "../../middleware/b-second.ts": {
+        config: { matcher: ["/api/*"] },
+        default: async (_c, next) => {
+          calls.push("b");
+          await next();
+        },
+      },
+      "../../middleware/a-first.ts": {
+        config: { matcher: ["/api/*"] },
+        default: async (_c, next) => {
+          calls.push("a");
+          await next();
+        },
+      },
+    });
+    app.get("/api/test", (c) => c.json({ ok: true }));
+
+    const res = await app.request("/api/test");
+    expect(res.status).toBe(200);
+    expect(calls).toEqual(["a", "b"]);
+  });
+
+  test("createApiClient and createTypedFetcher are callable helpers", () => {
+    const client = createApiClient("http://localhost:3000");
+    expect(client).toBeDefined();
+
+    const fetcher = createTypedFetcher("http://localhost:3000");
+    expect(typeof fetcher.get).toBe("function");
+    expect(typeof fetcher.post).toBe("function");
+    expect(typeof fetcher.put).toBe("function");
+    expect(typeof fetcher.patch).toBe("function");
+    expect(typeof fetcher.delete).toBe("function");
+  });
+
+  test("nirmala/ssr exports streaming helpers", () => {
+    expect(typeof renderToStream).toBe("function");
+    expect(typeof createStreamingResponse).toBe("function");
+  });
+});
+
+describe("v1.0: native compile entry", () => {
+  test("generateCompileEntryCode sets __NIRMALA_EMBEDDED_DIR__ without _embeds.ts", () => {
+    const code = generateCompileEntryCode();
+    expect(code).toContain("__NIRMALA_EMBEDDED_DIR__");
+    expect(code).toContain('join(import.meta.dir, "dist/client")');
+    expect(code).not.toContain("_embeds.ts");
   });
 });

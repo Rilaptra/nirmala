@@ -34,6 +34,8 @@ export interface NirmalaCompileOptions {
   aot?: boolean;
   /** Generate bytecode untuk cold start lebih cepat */
   bytecode?: boolean;
+  /** Gunakan Bun Native build (tanpa Vite) sebelum compile */
+  native?: boolean;
   /** Target cross-compilation (contoh: bun-linux-x64, bun-windows-x64) */
   target?: string;
   /** (EXPERIMENTAL) Buang API Bun/Node yang tidak terpakai untuk memperkecil binary */
@@ -53,6 +55,10 @@ export interface NirmalaConfig {
 
   /** HTTPS di dev server (default: true) */
   https?: boolean;
+
+  /** Mode build/dev: "vite" (default) atau "bun" (Vite-less native Bun v1.5+) */
+  mode?: "vite" | "bun";
+
   /** Daftar plugin Nirmala */
   plugins?: NirmalaPlugin[];
 

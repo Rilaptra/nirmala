@@ -28,11 +28,13 @@ export async function runBuild(userCwd: string) {
       : join(engineRoot, relPath);
 
   const serverAlias = resolveLib("src/lib/classes/server.ts");
+  const clientAlias = resolveLib("src/lib/classes/client.ts");
   const dbAlias = resolveLib("src/lib/db/index.ts");
   const authAlias = resolveLib("src/lib/auth/index.ts");
   const storageAlias = resolveLib("src/lib/storage/index.ts");
   const cronAlias = resolveLib("src/lib/cron/index.ts");
   const contentAlias = resolveLib("src/lib/content/index.ts");
+  const ssrAlias = resolveLib("src/lib/ssr/index.ts");
   const configAlias = join(engineRoot, "src/engine/config.ts");
 
   const userAlias = config.alias ?? {};
@@ -55,11 +57,13 @@ ${pluginLoadCode}
 const aliasConfig = {
   "@": "${esc(join(userCwd, "src"))}",
   "nirmala/server": "${esc(serverAlias)}",
+  "nirmala/client": "${esc(clientAlias)}",
   "nirmala/db": "${esc(dbAlias)}",
   "nirmala/auth": "${esc(authAlias)}",
   "nirmala/storage": "${esc(storageAlias)}",
   "nirmala/cron": "${esc(cronAlias)}",
   "nirmala/content": "${esc(contentAlias)}",
+  "nirmala/ssr": "${esc(ssrAlias)}",
   "nirmala/config": "${esc(configAlias)}",
   ${aliasEntries}
 };

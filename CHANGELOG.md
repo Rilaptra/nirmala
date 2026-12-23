@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 🧩 **Phase 4 selesai:**
+  - File-based middleware system (`src/middleware/*.ts`) via `registerMiddlewares()` di `nirmala/server` dengan contoh `templates/default/src/middleware/logger.ts`.
+  - Auto-generated type-safe API client (`nirmala/client`: `createApiClient<AppType>()`, `createTypedFetcher()`).
+  - React 19 SSR Streaming (`nirmala/ssr`: `renderToStream()`, `createStreamingResponse()`).
+- ⚡ **Arsitektur v1.0 (Vite-less Bun Native):**
+  - Menambahkan `src/engine/native-dev.ts` (HTML Imports + `Bun.serve({ routes })` + `bun --hot`) dan `src/engine/native-build.ts` (`Bun.build()` + auto-detect `bun-plugin-tailwind`), diakses via flag `--native` atau `mode: "bun"` di `nirmala.config.ts`.
+  - Mengganti `generateEmbeds()` / `dist/_embeds.ts` manual dengan native `--asset=dist/client` pada `bun build --compile` dan `globalThis.__NIRMALA_EMBEDDED_DIR__` di `templates/default/src/server.ts`.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

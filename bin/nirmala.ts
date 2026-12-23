@@ -7,8 +7,11 @@
 
 import { runBuild } from "../src/engine/build";
 import { runCompile } from "../src/engine/compile";
+import { loadConfig } from "../src/engine/config";
 import { runDev } from "../src/engine/dev";
 import { initProject } from "../src/engine/init";
+import { runNativeBuild } from "../src/engine/native-build";
+import { runNativeDev } from "../src/engine/native-dev";
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -30,6 +33,7 @@ Commands:
 
 Options:
   --port <n>       Specify dev server port (default: 5173)
+  --native         Use Vite-less Bun native mode (HTML imports + bun --hot)
   --aot            Compile to native machine code (experimental, Bun 1.5+)
   --trim           Strip unused Bun/Node APIs from compiled binary
   --bytecode       Generate bytecode for faster cold starts
@@ -38,10 +42,11 @@ Options:
 Examples:
   nirmala init
   nirmala dev
-  nirmala dev --port 3000
+  nirmala dev --native --port 3000
   nirmala build
+  nirmala build --native
   nirmala compile
-  nirmala compile --aot --trim
+  nirmala compile --native --aot --trim
 `;
 
 function getFlag(name: string): string | undefined {
@@ -61,17 +66,28 @@ async function main() {
     case "dev": {
       const port = getFlag("--port");
       if (port) process.env.NIRMALA_DEV_PORT = port;
-      await runDev(userCwd);
+      const cfg = await loadConfig(userCwd);
+      if (flags.includes("--native") || cfg.mode === "bun") {
+        await runNativeDev(userCwd);
+      } else {
+        await runDev(userCwd);
+      }
       break;
     }
 
     case "build": {
-      await runBuild(userCwd);
+      const cfg = await loadConfig(userCwd);
+      if (flags.includes("--native") || cfg.mode === "bun") {
+        await runNativeBuild(userCwd);
+      } else {
+        await runBuild(userCwd);
+      }
       break;
     }
 
     case "compile": {
       await runCompile(userCwd, {
+        native: flags.includes("--native"),
         aot: flags.includes("--aot"),
         trim: flags.includes("--trim"),
         bytecode: flags.includes("--bytecode"),

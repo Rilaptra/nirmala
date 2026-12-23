@@ -1,4 +1,4 @@
-import type { Context } from "hono";
+import type { Context, Hono, MiddlewareHandler } from "hono";
 
 /**
  * NMRequest — Wrapper type-safe untuk request Hono.
@@ -57,3 +57,32 @@ export type NMRouteHandler<
 > = (
   req: NMRequest<TParams, TQuery, TBody>,
 ) => Promise<NMResponse<TRes>> | NMResponse<TRes>;
+
+// ─── File-Based Middleware ────────────────────────────────────────────
+export interface NMMiddlewareConfig {
+  matcher?: string | string[];
+}
+
+export interface NMMiddlewareModule {
+  config?: NMMiddlewareConfig;
+  default?: MiddlewareHandler;
+  middleware?: MiddlewareHandler;
+}
+
+export function registerMiddlewares(
+  app: Hono,
+  modules: Record<string, NMMiddlewareModule>,
+): void {
+  const sortedPaths = Object.keys(modules).sort();
+  for (const modPath of sortedPaths) {
+    const mod = modules[modPath];
+    const handler = mod?.default ?? mod?.middleware;
+    if (typeof handler !== "function") continue;
+
+    const rawMatcher = mod?.config?.matcher ?? ["/api/*"];
+    const matchers = Array.isArray(rawMatcher) ? rawMatcher : [rawMatcher];
+    for (const pattern of matchers) {
+      app.use(pattern, handler);
+    }
+  }
+}

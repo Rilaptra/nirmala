@@ -27,11 +27,13 @@
   },
   "exports": {
     "./server": "./src/lib/classes/server.ts",
+    "./client": "./src/lib/classes/client.ts",
     "./db": "./src/lib/db/index.ts",
     "./auth": "./src/lib/auth/index.ts",
     "./storage": "./src/lib/storage/index.ts",
     "./cron": "./src/lib/cron/index.ts",
     "./content": "./src/lib/content/index.ts",
+    "./ssr": "./src/lib/ssr/index.ts",
     "./config": "./src/engine/config.ts"
   },
   "files": [

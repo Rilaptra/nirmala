@@ -20,15 +20,16 @@
 - [x] Membuat GitHub Actions untuk auto-build binary `nirmala` (Windows, Linux, macOS).
 - [x] Publikasi ke NPM (`@rilaptra/nirmala-engine`) sebagai package bundle murni.
 
-## Fase 4: Ekspansi Fitur (IN PROGRESS)
+## Fase 4: Ekspansi Fitur (DONE)
 
 - [x] Plugin system untuk `nirmala.config.ts` (config loader + lifecycle hooks).
 - [x] Dukungan Database ORM bawaan (Drizzle adapter via `nirmala/db`).
-- [ ] Dukungan SSR Streaming React 19.
+- [x] Dukungan SSR Streaming React 19 (`nirmala/ssr`).
 - [x] Built-in authentication middleware (`nirmala/auth` dengan `Bun.password`, `Bun.CSRF`, `Bun.CookieMap`, `Bun.redis`).
-- [x] Native Bun v1.5 modules (`Bun.SQL`, `nirmala/storage`, `nirmala/cron`, `nirmala/content`) & compile flags (`--aot`, `--trim`, `--bytecode`).
-- [ ] File-based middleware system (`src/middleware/*.ts`).
-- [ ] Auto-generated API client dari route types.
+- [x] Native Bun v1.5 modules (`Bun.SQL`, `nirmala/storage`, `nirmala/cron`, `nirmala/content`) & compile flags (`--aot`, `--trim`, `--bytecode`, `--asset`).
+- [x] File-based middleware system (`src/middleware/*.ts`).
+- [x] Auto-generated API client dari route types (`nirmala/client`).
+- [x] Arsitektur Vite-less Bun Native mode (`--native` / `mode: "bun"`) dengan HTML Imports + `Bun.serve({ routes })` + `bun --hot` + native `--asset=dist/client`.
 
 ## Fase 5: Polish & DX (PLANNED)
 
