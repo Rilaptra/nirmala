@@ -1,6 +1,11 @@
 import { existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadConfig, runHook } from "./config";
+import {
+  generateVitePluginLoaderCode,
+  loadConfig,
+  resolveEngineRoot,
+  runHook,
+} from "./config";
 
 export async function runBuild(userCwd: string) {
   console.log("📦 Nirmala sedang mem-build aplikasi Anda...");
@@ -16,6 +21,15 @@ export async function runBuild(userCwd: string) {
   await runHook(config, "beforeBuild", userCwd);
 
   // ─── Build alias map ───────────────────────────────────────────────
+  const engineRoot = resolveEngineRoot(__dirname);
+  const serverAlias = existsSync(join(userCwd, "src/lib/classes/server.ts"))
+    ? join(userCwd, "src/lib/classes/server.ts")
+    : join(engineRoot, "src/lib/classes/server.ts");
+  const dbAlias = existsSync(join(userCwd, "src/lib/db/index.ts"))
+    ? join(userCwd, "src/lib/db/index.ts")
+    : join(engineRoot, "src/lib/db/index.ts");
+  const configAlias = join(engineRoot, "src/engine/config.ts");
+
   const userAlias = config.alias ?? {};
   const aliasEntries = Object.entries(userAlias)
     .map(([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`)
@@ -23,6 +37,7 @@ export async function runBuild(userCwd: string) {
 
   const tempFile = join(userCwd, ".nirmala-build.mjs");
   const esc = (p: string) => p.replace(/\\/g, "\\\\");
+  const pluginLoadCode = generateVitePluginLoaderCode(userCwd);
 
   const script = `
 import { build } from "vite";
@@ -30,21 +45,13 @@ import { tanstackRouter } from "@tanstack/router-vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 
-// ── Load user plugins jika ada ──
-let _userVitePlugins = [];
-try {
-  const { loadConfig, collectVitePlugins } = await import("${esc(join(userCwd, "nirmala.config.ts"))}").then(() => ({
-    loadConfig: async () => ({}),
-    collectVitePlugins: async () => [],
-  })).catch(() => ({
-    loadConfig: async () => ({ plugins: [] }),
-    collectVitePlugins: async () => [],
-  }));
-} catch {}
+${pluginLoadCode}
 
 const aliasConfig = {
   "@": "${esc(join(userCwd, "src"))}",
-  "nirmala/server": "${esc(join(userCwd, "src/lib/classes/server.ts"))}",
+  "nirmala/server": "${esc(serverAlias)}",
+  "nirmala/db": "${esc(dbAlias)}",
+  "nirmala/config": "${esc(configAlias)}",
   ${aliasEntries}
 };
 
@@ -103,8 +110,12 @@ console.log("✅ Build frontend & SSR selesai!");
   };
   process.on("exit", cleanup);
 
-  await proc.exited;
+  const exitCode = await proc.exited;
   cleanup();
+
+  if (exitCode !== 0) {
+    throw new Error(`Build gagal dengan exit code ${exitCode}.`);
+  }
 
   // ─── Run afterBuild hooks ──────────────────────────────────────────
   await runHook(config, "afterBuild", userCwd);

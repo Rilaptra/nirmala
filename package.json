@@ -25,8 +25,15 @@
     "nirmala": "./bin/nirmala.js",
     "nm": "./bin/nirmala.js"
   },
+  "exports": {
+    "./server": "./src/lib/classes/server.ts",
+    "./db": "./src/lib/db/index.ts",
+    "./config": "./src/engine/config.ts"
+  },
   "files": [
     "bin/nirmala.js",
+    "src/lib/",
+    "src/engine/config.ts",
     "templates/",
     "README.md",
     "DOCS.md"

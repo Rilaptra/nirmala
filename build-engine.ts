@@ -72,8 +72,10 @@ async function main() {
 
   await build({
     entrypoints: ["./bin/nirmala.ts"],
-    outdir: "./bin",
-    compile: true,
+    compile: {
+      target,
+      outfile: join(binDir, `nirmala${ext}`),
+    },
     minify: true,
     sourcemap: "none",
   });

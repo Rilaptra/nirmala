@@ -12,7 +12,10 @@
     "types": ["bun", "vite/client"],
     "jsx": "react-jsx",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "nirmala/server": ["./src/lib/classes/server.ts"],
+      "nirmala/db": ["./src/lib/db/index.ts"],
+      "nirmala/config": ["@rilaptra/nirmala-engine/config"]
     }
   },
   "include": ["src"]

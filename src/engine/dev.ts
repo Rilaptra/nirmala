@@ -1,6 +1,10 @@
 import { existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadConfig } from "./config";
+import {
+  generateVitePluginLoaderCode,
+  loadConfig,
+  resolveEngineRoot,
+} from "./config";
 
 export async function runDev(userCwd: string) {
   console.log("🌙 Memulai Nirmala Dev Server...");
@@ -13,10 +17,23 @@ export async function runDev(userCwd: string) {
 
   // ─── Load user config ──────────────────────────────────────────────
   const config = await loadConfig(userCwd);
-  const devPort = config.devPort ?? 5173;
+  const envPort = process.env.NIRMALA_DEV_PORT
+    ? Number(process.env.NIRMALA_DEV_PORT)
+    : undefined;
+  const devPort =
+    envPort && !Number.isNaN(envPort) ? envPort : (config.devPort ?? 5173);
   const https = config.https ?? true;
 
   // ─── Build alias map ───────────────────────────────────────────────
+  const engineRoot = resolveEngineRoot(__dirname);
+  const serverAlias = existsSync(join(userCwd, "src/lib/classes/server.ts"))
+    ? join(userCwd, "src/lib/classes/server.ts")
+    : join(engineRoot, "src/lib/classes/server.ts");
+  const dbAlias = existsSync(join(userCwd, "src/lib/db/index.ts"))
+    ? join(userCwd, "src/lib/db/index.ts")
+    : join(engineRoot, "src/lib/db/index.ts");
+  const configAlias = join(engineRoot, "src/engine/config.ts");
+
   const userAlias = config.alias ?? {};
   const aliasEntries = Object.entries(userAlias)
     .map(([k, v]) => `"${k}": "${v.replace(/\\/g, "\\\\")}"`)
@@ -26,21 +43,7 @@ export async function runDev(userCwd: string) {
   const esc = (p: string) => p.replace(/\\/g, "\\\\");
 
   // ─── Generate user plugin imports ──────────────────────────────────
-  const hasPlugins = config.plugins && config.plugins.length > 0;
-  const pluginLoadCode = hasPlugins
-    ? `
-// ── Load Nirmala Plugins ──
-const { loadConfig, collectVitePlugins } = await import("${esc(join(userCwd, "node_modules", "nirmala", "dist", "engine", "config.js"))}").catch(() => ({
-  loadConfig: async () => ({ plugins: [] }),
-  collectVitePlugins: async () => [],
-}));
-
-const _nirmalaConfig = await loadConfig("${esc(userCwd)}");
-const _userVitePlugins = await collectVitePlugins(_nirmalaConfig, "${esc(userCwd)}");
-`
-    : `
-const _userVitePlugins = [];
-`;
+  const pluginLoadCode = generateVitePluginLoaderCode(userCwd);
 
   const script = `
 import { createServer } from "vite";
@@ -81,7 +84,9 @@ const server = await createServer({
   resolve: {
     alias: {
       "@": "${esc(join(userCwd, "src"))}",
-      "nirmala/server": "${esc(join(userCwd, "src/lib/classes/server.ts"))}",
+      "nirmala/server": "${esc(serverAlias)}",
+      "nirmala/db": "${esc(dbAlias)}",
+      "nirmala/config": "${esc(configAlias)}",
       ${aliasEntries}
     },
   },

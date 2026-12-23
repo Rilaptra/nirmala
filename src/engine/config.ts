@@ -54,12 +54,26 @@ export const DEFAULT_CONFIG: NirmalaConfig = {
   https: true,
 };
 
-// ─── Config Loader ────────────────────────────────────────────────────
+// ─── Engine Root & Config Discovery ───────────────────────────────────
 /**
- * Memuat konfigurasi dari nirmala.config.ts/js/mjs di userCwd.
- * Jika tidak ada, return DEFAULT_CONFIG.
+ * Menyelesaikan direktori root package Nirmala Engine.
+ * Berfungsi baik saat dijalankan dari source (`src/engine/*.ts`)
+ * maupun dari bundle (`bin/nirmala.js`).
  */
-export async function loadConfig(userCwd: string): Promise<NirmalaConfig> {
+export function resolveEngineRoot(fromDir: string = __dirname): string {
+  const candidates = [join(fromDir, ".."), join(fromDir, "../..")];
+  for (const candidate of candidates) {
+    if (existsSync(join(candidate, "package.json"))) {
+      return candidate;
+    }
+  }
+  return join(fromDir, "../..");
+}
+
+/**
+ * Mencari file konfigurasi nirmala.config.{ts,mts,js,mjs} di userCwd.
+ */
+export function findConfigPath(userCwd: string): string | null {
   const configPaths = [
     join(userCwd, "nirmala.config.ts"),
     join(userCwd, "nirmala.config.mts"),
@@ -68,22 +82,80 @@ export async function loadConfig(userCwd: string): Promise<NirmalaConfig> {
   ];
 
   for (const configPath of configPaths) {
-    if (!existsSync(configPath)) continue;
+    if (existsSync(configPath)) return configPath;
+  }
+  return null;
+}
 
-    try {
-      const mod = await import(configPath);
-      const userConfig: NirmalaConfig = mod.default || mod;
+/**
+ * Menghasilkan potongan kode JS mandiri untuk memuat Vite plugins dari
+ * nirmala.config.* di dalam virtual file spawn (.nirmala-dev.mjs / .nirmala-build.mjs).
+ */
+export function generateVitePluginLoaderCode(userCwd: string): string {
+  const configPath = findConfigPath(userCwd);
+  if (!configPath) {
+    return "const _userVitePlugins = [];";
+  }
 
-      return {
-        ...DEFAULT_CONFIG,
-        ...userConfig,
-        plugins: userConfig.plugins ?? [],
-        alias: { ...DEFAULT_CONFIG.alias, ...userConfig.alias },
-      };
-    } catch (e) {
-      console.warn(`⚠️  Gagal memuat ${configPath}: ${(e as Error).message}`);
-      console.warn(`   Menggunakan konfigurasi default.`);
+  const esc = (p: string) => p.replace(/\\/g, "\\\\");
+  return `
+// ── Load Nirmala Plugins ──
+const _userVitePlugins = [];
+try {
+  const _cfgMod = await import("${esc(configPath)}");
+  const _nirmalaConfig = _cfgMod.default || _cfgMod;
+  for (const _plugin of _nirmalaConfig.plugins ?? []) {
+    if (typeof _plugin?.vitePlugins === "function") {
+      const _plugins = await _plugin.vitePlugins("${esc(userCwd)}");
+      if (Array.isArray(_plugins)) _userVitePlugins.push(..._plugins);
     }
+  }
+} catch (_err) {
+  console.warn("⚠️  Gagal memuat plugin dari ${esc(configPath)}:", _err?.message ?? _err);
+}
+`;
+}
+
+/**
+ * Menjalankan honoMiddleware dari seluruh plugin Nirmala pada instance Hono app.
+ */
+export async function applyHonoMiddlewares(
+  app: unknown,
+  config: NirmalaConfig,
+): Promise<void> {
+  if (!config.plugins) return;
+
+  for (const plugin of config.plugins) {
+    if (plugin.honoMiddleware) {
+      await plugin.honoMiddleware(app);
+    }
+  }
+}
+
+// ─── Config Loader ────────────────────────────────────────────────────
+/**
+ * Memuat konfigurasi dari nirmala.config.ts/js/mjs di userCwd.
+ * Jika tidak ada, return DEFAULT_CONFIG.
+ */
+export async function loadConfig(userCwd: string): Promise<NirmalaConfig> {
+  const configPath = findConfigPath(userCwd);
+  if (!configPath) {
+    return { ...DEFAULT_CONFIG };
+  }
+
+  try {
+    const mod = await import(configPath);
+    const userConfig: NirmalaConfig = mod.default || mod;
+
+    return {
+      ...DEFAULT_CONFIG,
+      ...userConfig,
+      plugins: userConfig.plugins ?? [],
+      alias: { ...DEFAULT_CONFIG.alias, ...userConfig.alias },
+    };
+  } catch (e) {
+    console.warn(`⚠️  Gagal memuat ${configPath}: ${(e as Error).message}`);
+    console.warn(`   Menggunakan konfigurasi default.`);
   }
 
   return { ...DEFAULT_CONFIG };
